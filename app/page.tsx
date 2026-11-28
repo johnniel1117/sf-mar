@@ -5,13 +5,26 @@ import type { TripManifest } from '@/lib/services/tripManifestService'
 
 async function fetchManifests(): Promise<TripManifest[]> {
   try {
-    const { data, error } = await supabase
-      .from('trip_manifests')
-      .select('*')
-      .order('manifest_date', { ascending: false })
+    const pageSize = 1000
+    let from = 0
+    let allManifests: TripManifest[] = []
 
-    if (error) throw error
-    return (data ?? []) as TripManifest[]
+    while (true) {
+      const { data, error } = await supabase
+        .from('trip_manifests')
+        .select('*')
+        .order('manifest_date', { ascending: false })
+        .range(from, from + pageSize - 1)
+
+      if (error) throw error
+
+      const page = (data ?? []) as TripManifest[]
+      allManifests = allManifests.concat(page)
+      if (page.length < pageSize) break
+      from += pageSize
+    }
+
+    return allManifests
   } catch (err) {
     console.error('Failed to fetch manifests for analytics:', err)
     return []

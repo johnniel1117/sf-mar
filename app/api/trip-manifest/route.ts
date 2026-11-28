@@ -8,14 +8,26 @@ const supabase = createClient(supabaseUrl, supabaseKey)
 export async function GET(request: NextRequest) {
   try {
     // Fetch trip manifests
-    const { data: manifests, error: manifestError } = await supabase
-      .from('trip_manifests')
-      .select('*')
-      .order('manifest_date', { ascending: false })
+    const pageSize = 1000
+    let from = 0
+    let manifests: any[] = []
 
-    if (manifestError) {
-      console.error('Supabase error:', manifestError)
-      return NextResponse.json({ error: manifestError.message }, { status: 500 })
+    while (true) {
+      const { data, error: manifestError } = await supabase
+        .from('trip_manifests')
+        .select('*')
+        .order('manifest_date', { ascending: false })
+        .range(from, from + pageSize - 1)
+
+      if (manifestError) {
+        console.error('Supabase error:', manifestError)
+        return NextResponse.json({ error: manifestError.message }, { status: 500 })
+      }
+
+      const page = data || []
+      manifests = manifests.concat(page)
+      if (page.length < pageSize) break
+      from += pageSize
     }
 
     // Fetch excel uploads for material data

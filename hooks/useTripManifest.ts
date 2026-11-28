@@ -14,14 +14,26 @@ export function useTripManifest() {
   const loadManifests = useCallback(async () => {
     try {
       setIsLoading(true)
-      const { data, error } = await supabase
-        .from('trip_manifests')
-        .select('*')
-        .order('created_at', { ascending: false })
+      const pageSize = 1000
+      let from = 0
+      let allManifests: TripManifest[] = []
 
-      if (error) throw error
+      while (true) {
+        const { data, error } = await supabase
+          .from('trip_manifests')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .range(from, from + pageSize - 1)
 
-      setSavedManifests(data || [])
+        if (error) throw error
+
+        const page = (data || []) as TripManifest[]
+        allManifests = allManifests.concat(page)
+        if (page.length < pageSize) break
+        from += pageSize
+      }
+
+      setSavedManifests(allManifests)
     } catch (error) {
       console.error('Error loading manifests:', error)
     } finally {
