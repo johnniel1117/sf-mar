@@ -1218,6 +1218,7 @@ export function SavedManifestsTab({
 
     const reportIfNotScrollable = () => {
       if (container.scrollHeight <= container.clientHeight + 1) {
+        setIsHeaderCompact(false)
         onContentNotScrollable?.()
       }
     }
@@ -1453,6 +1454,7 @@ export function SavedManifestsTab({
         onScroll={(event) => {
           const container = event.currentTarget
           if (container.scrollHeight <= container.clientHeight + 1) {
+            setIsHeaderCompact(false)
             onContentNotScrollable?.()
             return
           }
