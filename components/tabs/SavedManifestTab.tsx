@@ -1020,12 +1020,11 @@ interface SavedManifestsTabProps {
   handleDownloadManifest: (manifest: TripManifest) => void
   handleDeleteManifest: (manifestId: string) => void
   isViewer?: boolean
-  isSearchBarHidden?: boolean
 }
 
 export function SavedManifestsTab({
   savedManifests, handleViewManifest, handleEditManifest,
-  handleDownloadManifest, handleDeleteManifest, isViewer, isSearchBarHidden = false,
+  handleDownloadManifest, handleDeleteManifest, isViewer,
 }: SavedManifestsTabProps) {
   const [searchQuery,   setSearchQuery]   = useState('')
   const [selectedMonth, setSelectedMonth] = useState('All Months')
@@ -1458,11 +1457,7 @@ export function SavedManifestsTab({
         {/* Search + AI toggle + Filter */}
         {/* ── Search + AI toggle + Filter ── */}
 <div
-    className={`sticky top-0 z-30 flex gap-2 px-5 sm:px-8 py-2 transition-[transform,opacity] duration-[350ms] ease-in-out motion-reduce:transition-none ${
-    isSearchBarHidden
-      ? '-translate-y-full opacity-0 pointer-events-none'
-      : 'translate-y-0 opacity-100'
-  }`}
+  className="sticky top-0 z-30 flex gap-2 px-5 sm:px-8 py-2"
   style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}
 >
   <div

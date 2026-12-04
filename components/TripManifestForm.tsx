@@ -743,7 +743,6 @@ export default function TripManifestForm({ role }: { role?: string }) {
                   handleDownloadManifest={openDownloadModal}
                   handleDeleteManifest={handleDeleteManifest}
                   isViewer={isViewer}
-                  isSearchBarHidden={navigationHidden}
                 />
               </div>
             )}
