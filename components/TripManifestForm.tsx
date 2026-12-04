@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Download, Barcode, Plus, X, AlertCircle, Save, FileText,
   CheckCircle2, Trash2, ChevronRight, ChevronLeft, Truck,
@@ -180,6 +180,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
   const [sidebarOpen, setSidebarOpen]             = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed]   = useState(true)
   const [navigationHidden, setNavigationHidden]   = useState(false)
+  const handleSavedContentNotScrollable = useCallback(() => setNavigationHidden(false), [])
   const scrollPositionsRef = useRef(new WeakMap<
     HTMLElement,
     { scrollTop: number; clientHeight: number; scrollHeight: number; direction: -1 | 0 | 1; distance: number }
@@ -193,6 +194,17 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
     const target = event.target
     if (!(target instanceof HTMLElement)) return
+
+    if (target.closest('[data-navigation-scroll-exempt]')) {
+      setNavigationHidden(false)
+      return
+    }
+
+    if (target.scrollHeight <= target.clientHeight + 1) {
+      scrollPositionsRef.current.delete(target)
+      setNavigationHidden(false)
+      return
+    }
 
     const currentScrollTop = target.scrollTop
     let scrollState = scrollPositionsRef.current.get(target)
@@ -517,6 +529,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
       setEditingManifestId(manifestToEdit.id || null)
       setIsEditMode(true)
       setCurrentStep(1)
+      setNavigationHidden(false)
       setActiveTab('create')
       showToast('Manifest loaded for editing', 'info')
     } catch {
@@ -540,6 +553,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
       }
       openDownloadModal(manifest)
       await resetForm()
+      setNavigationHidden(false)
       setActiveTab('saved')
     } catch {
       showToast('Error saving manifest', 'error')
@@ -655,7 +669,10 @@ export default function TripManifestForm({ role }: { role?: string }) {
           )}
 
           <button
-            onClick={() => setActiveTab('analytics')}
+            onClick={() => {
+              setNavigationHidden(false)
+              setActiveTab('analytics')
+            }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-bold uppercase tracking-widest transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#9d7bf8]"
             style={{
               borderColor: activeTab === 'analytics' ? C.accent : C.border,
@@ -678,6 +695,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
           activeTab={activeTab}
           onTabChange={tab => {
             if (isViewer && tab === 'create') return
+            setNavigationHidden(false)
             setActiveTab(tab as 'create' | 'saved' | 'analytics')
             setSidebarCollapsed(true)
           }}
@@ -743,6 +761,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
                   handleDownloadManifest={openDownloadModal}
                   handleDeleteManifest={handleDeleteManifest}
                   isViewer={isViewer}
+                  onContentNotScrollable={handleSavedContentNotScrollable}
                 />
               </div>
             )}
@@ -765,7 +784,10 @@ export default function TripManifestForm({ role }: { role?: string }) {
                       </p>
                       {!isViewer && (
                         <button
-                          onClick={() => setActiveTab('create')}
+                          onClick={() => {
+                            setNavigationHidden(false)
+                            setActiveTab('create')
+                          }}
                           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border text-[10px] font-bold uppercase tracking-widest transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#9d7bf8]"
                           style={{ borderColor: C.border, color: C.textSub }}
                           onMouseEnter={e => { e.currentTarget.style.borderColor = C.accent; e.currentTarget.style.color = C.textPrimary; e.currentTarget.style.background = C.accentGlow }}

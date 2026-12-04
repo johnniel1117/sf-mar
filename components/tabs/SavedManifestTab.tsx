@@ -708,8 +708,17 @@ function FilterDropdown({ selectedMonth, onMonthChange, months }: {
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setIsOpen(false)
     }
-    if (isOpen) document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    if (!isOpen) return
+
+    document.addEventListener('mousedown', handler)
+    const scrollContainer = ref.current?.closest<HTMLElement>('[data-manifest-scroll-container]')
+    const previousOverflowY = scrollContainer?.style.overflowY
+    if (scrollContainer) scrollContainer.style.overflowY = 'hidden'
+
+    return () => {
+      document.removeEventListener('mousedown', handler)
+      if (scrollContainer) scrollContainer.style.overflowY = previousOverflowY ?? ''
+    }
   }, [isOpen])
 
   return (
@@ -726,8 +735,9 @@ function FilterDropdown({ selectedMonth, onMonthChange, months }: {
       </button>
       {isOpen && (
         <div
+          data-navigation-scroll-exempt
           className="absolute right-0 mt-1 w-44 bg-[#0D1117] shadow-2xl z-50 max-h-60 overflow-y-auto py-1"
-          style={{ background: C.bg, borderColor: C.border }}
+          style={{ background: C.bg, borderColor: C.border, overscrollBehavior: 'contain' }}
         >
           {months.map((month) => (
             <button
@@ -1020,11 +1030,12 @@ interface SavedManifestsTabProps {
   handleDownloadManifest: (manifest: TripManifest) => void
   handleDeleteManifest: (manifestId: string) => void
   isViewer?: boolean
+  onContentNotScrollable?: () => void
 }
 
 export function SavedManifestsTab({
   savedManifests, handleViewManifest, handleEditManifest,
-  handleDownloadManifest, handleDeleteManifest, isViewer,
+  handleDownloadManifest, handleDeleteManifest, isViewer, onContentNotScrollable,
 }: SavedManifestsTabProps) {
   const [searchQuery,   setSearchQuery]   = useState('')
   const [selectedMonth, setSelectedMonth] = useState('All Months')
@@ -1034,6 +1045,8 @@ export function SavedManifestsTab({
   const [searchFocused, setSearchFocused] = useState(false)
   const [aiMode,        setAiMode]        = useState(false)
   const [placeholderIdx, setPlaceholderIdx] = useState(0)
+  const [isHeaderCompact, setIsHeaderCompact] = useState(false)
+  const manifestScrollContainerRef = useRef<HTMLDivElement>(null)
 
   const [aiResult,  setAiResult]  = useState<{ filters: AIFilter[]; matches: (m: TripManifest) => boolean; sortDir?: 'asc' | 'desc' } | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
@@ -1193,6 +1206,22 @@ export function SavedManifestsTab({
 
   const totalPages         = Math.ceil(filteredManifests.length / itemsPerPage)
   const paginatedManifests = filteredManifests.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+
+  useEffect(() => {
+    const container = manifestScrollContainerRef.current
+    if (!container) return
+
+    const reportIfNotScrollable = () => {
+      if (container.scrollHeight <= container.clientHeight + 1) {
+        onContentNotScrollable?.()
+      }
+    }
+
+    reportIfNotScrollable()
+    const observer = new ResizeObserver(reportIfNotScrollable)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [currentPage, expandedId, filteredManifests.length, onContentNotScrollable, savedManifests.length, searchQuery, selectedMonth])
 
   useEffect(() => {
     if (!searchQuery) return
@@ -1411,31 +1440,76 @@ export function SavedManifestsTab({
     <div className="border rounded-2xl overflow-hidden flex flex-col h-full" style={{ background: C.bg, borderColor: C.divider }}>
       <style>{AI_STYLES}</style>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div
+        ref={manifestScrollContainerRef}
+        data-manifest-scroll-container
+        className="flex-1 min-h-0 overflow-y-auto"
+        style={{ overflowAnchor: 'none' }}
+        onScroll={(event) => {
+          const container = event.currentTarget
+          if (container.scrollHeight <= container.clientHeight + 1) {
+            onContentNotScrollable?.()
+            return
+          }
+
+          const scrollTop = container.scrollTop
+          setIsHeaderCompact((compact) => compact ? scrollTop > 1 : scrollTop > 80)
+        }}
+      >
+      <div
+        className={`sticky top-0 z-40 ${
+          isHeaderCompact
+            ? 'grid grid-cols-1 items-center sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'
+            : ''
+        }`}
+        style={{
+          background: C.bg,
+          borderBottom: isHeaderCompact ? `1px solid ${C.divider}` : 'none',
+        }}
+      >
       {/* ── Header ── */}
-      <div className="px-5 sm:px-8 pt-5 sm:pt-6 pb-4" style={{ borderBottom: `1px solid ${C.divider}` }}>
+      <div
+        className={`transition-[padding] duration-300 ease-out motion-reduce:transition-none ${
+          isHeaderCompact ? 'px-4 sm:px-6 py-2' : 'px-5 sm:px-8 pt-5 sm:pt-6 pb-4'
+        }`}
+        style={{ borderBottom: isHeaderCompact ? 'none' : `1px solid ${C.divider}` }}
+      >
 
         {/* Title + actions */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-5">
-          <div>
-            <div className="flex items-center gap-2.5 mb-3">
+        <div className={`flex ${isHeaderCompact ? 'flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4' : 'flex-col sm:flex-row justify-between items-start sm:items-end gap-5'}`}>
+          <div className={`min-w-0 ${isHeaderCompact ? 'flex flex-wrap items-center gap-x-3 gap-y-1' : ''}`}>
+            <div className={`flex items-center transition-[margin] duration-300 ease-out ${isHeaderCompact ? 'gap-2 mb-0' : 'gap-2.5 mb-3'}`}>
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
                 <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.accent }} />
               </span>
               <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold">Trip Manifest</p>
             </div>
-            <h2 className="text-[clamp(1.6rem,4vw,2.6rem)] font-bold text-white leading-[0.93] tracking-tight" style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
+            <h2
+              className={`font-bold text-white tracking-tight transition-[font-size,line-height] duration-300 ease-out ${
+                isHeaderCompact ? 'text-base sm:text-lg leading-tight' : 'text-[clamp(1.6rem,4vw,2.6rem)] leading-[0.93]'
+              }`}
+              style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}
+            >
               {savedManifests.length} manifest{savedManifests.length !== 1 ? 's' : ''}
             </h2>
-            <p className="text-[12px] mt-2" style={{ color: C.textSilver }}>SF Express · Cebu Warehouse</p>
+            <p
+              className={`transition-[font-size,margin] duration-300 ease-out ${
+                isHeaderCompact ? 'text-[10px] mt-0' : 'text-[12px] mt-2'
+              }`}
+              style={{ color: C.textSilver }}
+            >
+              SF Express · Cebu Warehouse
+            </p>
           </div>
 
-          <div className="flex gap-2 flex-shrink-0 w-full sm:w-auto">
+          <div className={`flex gap-2 flex-shrink-0 w-full sm:w-auto ${isHeaderCompact ? 'hidden' : ''}`}>
             <button
               onClick={handleDownloadMonitoring}
               disabled={filteredManifests.length === 0}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
+                isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
+              }`}
               style={{ border: `1px solid ${C.border}`, color: C.textPrimary }}
             >
               <BarChart2 className="w-3.5 h-3.5" style={{ color: C.accent }} />
@@ -1444,7 +1518,9 @@ export function SavedManifestsTab({
             <button
               onClick={handleExportAll}
               disabled={filteredManifests.length === 0}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80"
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80 ${
+                isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
+              }`}
               style={{ background: C.amber }}
             >
               <Download className="w-3.5 h-3.5" />
@@ -1457,8 +1533,15 @@ export function SavedManifestsTab({
         {/* Search + AI toggle + Filter */}
         {/* ── Search + AI toggle + Filter ── */}
 <div
-  className="sticky top-0 z-30 flex gap-2 px-5 sm:px-8 py-2"
-  style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}
+  className={`flex min-w-0 gap-2 ${
+    isHeaderCompact
+      ? 'px-4 py-2 sm:col-start-2 sm:row-start-1 sm:px-3'
+      : 'px-5 sm:px-8 py-2'
+  }`}
+  style={{
+    background: C.bg,
+    borderBottom: isHeaderCompact ? 'none' : `1px solid ${C.divider}`,
+  }}
 >
   <div
     className="relative flex-1 rounded-[11px]"
@@ -1799,6 +1882,7 @@ export function SavedManifestsTab({
     />
   )}
 </div>
+      </div>
 
         {selectedMonth !== 'All Months' && (
           <div
