@@ -1458,7 +1458,7 @@ export function SavedManifestsTab({
         {/* Search + AI toggle + Filter */}
         {/* ── Search + AI toggle + Filter ── */}
 <div
-    className={`sticky top-0 z-30 flex gap-2 px-5 sm:px-8 py-2 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
+    className={`sticky top-0 z-30 flex gap-2 px-5 sm:px-8 py-2 transition-[transform,opacity] duration-[350ms] ease-in-out motion-reduce:transition-none ${
     isSearchBarHidden
       ? '-translate-y-full opacity-0 pointer-events-none'
       : 'translate-y-0 opacity-100'
