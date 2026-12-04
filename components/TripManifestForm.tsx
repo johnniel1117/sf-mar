@@ -179,6 +179,85 @@ export default function TripManifestForm({ role }: { role?: string }) {
   const [pendingDocument, setPendingDocument]     = useState<{ documentNumber: string; quantity: number; cbm?: number; materialCounts?: Record<string, number> } | null>(null)
   const [sidebarOpen, setSidebarOpen]             = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed]   = useState(true)
+  const [navigationHidden, setNavigationHidden]   = useState(false)
+  const scrollPositionsRef = useRef(new WeakMap<
+    HTMLElement,
+    { scrollTop: number; clientHeight: number; scrollHeight: number; direction: -1 | 0 | 1; distance: number }
+  >())
+
+  const handleContentScroll = (event: React.UIEvent<HTMLElement>) => {
+    if (sidebarOpen) {
+      setNavigationHidden(false)
+      return
+    }
+
+    const target = event.target
+    if (!(target instanceof HTMLElement)) return
+
+    const currentScrollTop = target.scrollTop
+    let scrollState = scrollPositionsRef.current.get(target)
+    if (!scrollState) {
+      scrollState = {
+        scrollTop: 0,
+        clientHeight: target.clientHeight,
+        scrollHeight: target.scrollHeight,
+        direction: 0,
+        distance: 0,
+      }
+      scrollPositionsRef.current.set(target, scrollState)
+    }
+
+    const previousScrollTop = scrollState.scrollTop
+    const previousMaxScrollTop = Math.max(0, scrollState.scrollHeight - scrollState.clientHeight)
+    const currentMaxScrollTop = Math.max(0, target.scrollHeight - target.clientHeight)
+    const delta = currentScrollTop - previousScrollTop
+    scrollState.scrollTop = currentScrollTop
+    const geometryChanged =
+      scrollState.clientHeight !== target.clientHeight ||
+      scrollState.scrollHeight !== target.scrollHeight
+    scrollState.clientHeight = target.clientHeight
+    scrollState.scrollHeight = target.scrollHeight
+
+    if (geometryChanged) {
+      scrollState.direction = 0
+      scrollState.distance = 0
+      const clampedAtBottom =
+        currentMaxScrollTop < previousMaxScrollTop &&
+        previousScrollTop >= previousMaxScrollTop - 1 &&
+        currentScrollTop >= currentMaxScrollTop - 1
+      if (currentScrollTop <= 8 || (delta < 0 && !clampedAtBottom)) {
+        setNavigationHidden(false)
+      }
+      return
+    }
+
+    if (delta === 0) return
+
+    if (currentScrollTop <= 8) {
+      scrollState.direction = 0
+      scrollState.distance = 0
+      setNavigationHidden(false)
+      return
+    }
+
+    const direction: -1 | 1 = delta > 0 ? 1 : -1
+    if (direction < 0) {
+      scrollState.direction = direction
+      scrollState.distance = 0
+      setNavigationHidden(false)
+      return
+    }
+
+    scrollState.distance = scrollState.direction === direction
+      ? scrollState.distance + Math.abs(delta)
+      : Math.abs(delta)
+    scrollState.direction = direction
+
+    if (scrollState.distance < 24) return
+
+    scrollState.distance = 0
+    setNavigationHidden(true)
+  }
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info'; show: boolean }>({
     message: '', type: 'info', show: false,
@@ -511,11 +590,15 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
       {/* ── Nav ── */}
       <nav
-  className="relative flex-shrink-0 h-[73px] z-[60] flex items-center px-5 sm:px-4 gap-2 sm:gap-4"
+  className={`relative flex-shrink-0 z-[60] flex items-center px-5 sm:px-4 gap-2 sm:gap-4 overflow-hidden transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+    navigationHidden
+      ? 'h-0 -translate-y-full opacity-0 pointer-events-none'
+      : 'h-[73px] translate-y-0 opacity-100'
+  }`}
   style={{
     background: C.bg,
-    borderBottom: `1px solid ${C.divider}`,
-    boxShadow: '0 1px 0 rgba(0,0,0,0.35)'
+    borderBottom: navigationHidden ? 'none' : `1px solid ${C.divider}`,
+    boxShadow: navigationHidden ? 'none' : '0 1px 0 rgba(0,0,0,0.35)'
   }}
 >
   {/* Mobile menu button */}
@@ -601,10 +684,15 @@ export default function TripManifestForm({ role }: { role?: string }) {
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
           isCollapsed={sidebarCollapsed}
+          isAutoHidden={navigationHidden}
           onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
         />
 
-        <main className="flex-1 overflow-y-auto min-h-0 min-w-0 relative" style={{ backgroundColor: C.bg }}>
+        <main
+          className="flex-1 overflow-y-auto min-h-0 min-w-0 relative"
+          style={{ backgroundColor: C.bg }}
+          onScrollCapture={handleContentScroll}
+        >
           {/* Ambient depth — two soft glows instead of the old colorless blur */}
           <div
             className="pointer-events-none fixed top-0 right-0 w-[560px] h-[560px] rounded-full blur-[190px] z-0"
@@ -655,6 +743,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
                   handleDownloadManifest={openDownloadModal}
                   handleDeleteManifest={handleDeleteManifest}
                   isViewer={isViewer}
+                  isSearchBarHidden={navigationHidden}
                 />
               </div>
             )}

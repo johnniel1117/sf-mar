@@ -37,6 +37,7 @@ interface ManifestTabsProps {
   isOpen?: boolean
   onClose?: () => void
   isCollapsed?: boolean
+  isAutoHidden?: boolean
   onToggleCollapse?: () => void
 }
 
@@ -46,6 +47,7 @@ export function ManifestTabs({
   isOpen = true,
   onClose,
   isCollapsed = false,
+  isAutoHidden = false,
   onToggleCollapse,
 }: ManifestTabsProps) {
   const handleTabChange = (tab: Tab) => {
@@ -83,11 +85,14 @@ export function ManifestTabs({
       <aside
         className={`
           fixed left-0 top-[73px] border-r flex flex-col z-50
-          transition-all duration-300 ease-in-out
+          transition-all duration-300 ease-in-out motion-reduce:transition-none
           w-60
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0 lg:sticky lg:top-[73px]
-          ${isCollapsed ? 'lg:w-[60px]' : 'lg:w-60'}
+          lg:sticky
+          ${isAutoHidden
+            ? 'lg:-translate-x-full lg:top-0 lg:w-0 lg:opacity-0 lg:pointer-events-none lg:border-r-0'
+            : `lg:translate-x-0 lg:top-[73px] ${isCollapsed ? 'lg:w-[60px]' : 'lg:w-60'}`
+          }
         `}
         style={{
           backgroundColor: C.bg,

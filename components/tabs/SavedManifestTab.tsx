@@ -861,17 +861,17 @@ function ManifestRow({
       {expanded && (
         <div className="px-5 sm:px-8 py-6 sm:py-8" style={{ borderTop: `1px solid ${C.divider}` }}>
           {(manifest.items?.length ?? 0) > 0 && (
-            <div className="mb-7 sm:mb-8 overflow-hidden" style={{ border: `1px solid ${C.divider}` }}>
+            <div className="mb-7 sm:mb-8 overflow-x-auto" style={{ border: `1px solid ${C.divider}` }}>
               <div
-                className="grid grid-cols-5 py-3 px-3"
+                className="min-w-[620px] grid grid-cols-[48px_minmax(140px,1.3fr)_minmax(120px,1fr)_72px_80px] py-3 px-3"
                 style={{ background: '#1C2128', borderBottom: `1px solid ${C.divider}` }}
               >
                 {['#', 'Ship To', 'DN / TRA', 'Qty', 'Disp.'].map(h => (
-                  <span key={h} className="text-[10px] uppercase tracking-widest font-bold" style={{ color: C.textSilver }}>{h}</span>
+                  <span key={h} className="text-[11px] uppercase tracking-wider font-bold" style={{ color: C.textSilver }}>{h}</span>
                 ))}
               </div>
 
-              <div>
+              <div className="min-w-[620px]">
                 {manifest.items!.map((item, idx) => {
                   const dispatchedQty = item.actual_qty_dispatch ?? item.total_quantity
                   const isShort = dispatchedQty < (item.total_quantity ?? 0)
@@ -885,7 +885,7 @@ function ManifestRow({
                   return (
                     <div key={idx}>
                       <div
-                        className={`grid grid-cols-5 py-3.5 px-3 group/row transition-colors duration-100 ${hasMaterials ? 'cursor-pointer' : ''}`}
+                        className={`grid grid-cols-[48px_minmax(140px,1.3fr)_minmax(120px,1fr)_72px_80px] py-3.5 px-3 group/row transition-colors duration-100 ${hasMaterials ? 'cursor-pointer' : ''}`}
                         style={{
                           background: rowBg,
                           borderBottom: (idx < manifest.items!.length - 1 && !isItemExpanded) ? `1px solid ${C.divider}` : 'none',
@@ -903,16 +903,16 @@ function ManifestRow({
                           )}
                           {String(idx + 1).padStart(2, '0')}
                         </span>
-                        <span className="text-[13px] font-semibold truncate group-hover/row:text-white transition-colors col-span-1 sm:col-span-1" style={{ color: C.textPrimary }}>
+                        <span className="text-sm font-semibold truncate group-hover/row:text-white transition-colors" style={{ color: C.textPrimary }}>
                           {item.ship_to_name || '—'}
                         </span>
-                        <span className="text-[13px] truncate hidden sm:block" style={{ color: C.textSilver }}>
+                        <span className="text-sm truncate" style={{ color: C.textSilver }}>
                           {stripLeadingZeros(item.document_number)}
                         </span>
-                        <span className="text-[13px] font-bold text-white tabular-nums text-right sm:text-left">
+                        <span className="text-sm font-bold text-white tabular-nums text-right">
                           {item.total_quantity ?? 0}
                         </span>
-                        <span className="text-[13px] font-bold tabular-nums text-right sm:text-left" style={{ color: isShort ? C.amber : 'white' }}>
+                        <span className="text-sm font-bold tabular-nums text-right" style={{ color: isShort ? C.amber : 'white' }}>
                           {dispatchedQty}
                         </span>
                       </div>
@@ -927,11 +927,11 @@ function ManifestRow({
                         >
                           <div className="overflow-hidden" style={{ border: `1px solid ${C.divider}`, background: C.bg }}>
                             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_70px] py-2 px-3" style={{ background: '#1C2128' }}>
-                              <span className="text-[9px] uppercase tracking-widest font-bold flex items-center gap-1.5" style={{ color: C.textSilver }}>
+                              <span className="text-[11px] uppercase tracking-wider font-bold flex items-center gap-1.5" style={{ color: C.textSilver }}>
                                 Material Code
                               </span>
-                              <span className="text-[9px] uppercase tracking-widest font-bold" style={{ color: C.textSilver }}>Material Description</span>
-                              <span className="text-[9px] uppercase tracking-widest font-bold text-right" style={{ color: C.textSilver }}>Qty</span>
+                              <span className="text-[11px] uppercase tracking-wider font-bold" style={{ color: C.textSilver }}>Material Description</span>
+                              <span className="text-[11px] uppercase tracking-wider font-bold text-right" style={{ color: C.textSilver }}>Qty</span>
                             </div>
                             {materials.map(([code, qty], mIdx) => {
                               const hasDoc = !!item.document_number && (item.document_number in descCache || normalizeDN(item.document_number) in descCache)
@@ -944,9 +944,9 @@ function ManifestRow({
                                   className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_70px] py-2 px-3"
                                   style={{ borderTop: `1px solid ${C.divider}` }}
                                 >
-                                  <span className="text-[12px] font-semibold truncate" style={{ color: C.textPrimary }}>{code}</span>
-                                  <span className="text-[12px] truncate" style={{ color: C.textSilver }}>{description}</span>
-                                  <span className="text-[12px] tabular-nums text-right" style={{ color: 'white' }}>{qty}</span>
+                                  <span className="text-[13px] font-semibold truncate" style={{ color: C.textPrimary }}>{code}</span>
+                                  <span className="text-[13px] truncate" style={{ color: C.textSilver }}>{description}</span>
+                                  <span className="text-[13px] tabular-nums text-right" style={{ color: 'white' }}>{qty}</span>
                                 </div>
                               )
                             })}
@@ -1020,11 +1020,12 @@ interface SavedManifestsTabProps {
   handleDownloadManifest: (manifest: TripManifest) => void
   handleDeleteManifest: (manifestId: string) => void
   isViewer?: boolean
+  isSearchBarHidden?: boolean
 }
 
 export function SavedManifestsTab({
   savedManifests, handleViewManifest, handleEditManifest,
-  handleDownloadManifest, handleDeleteManifest, isViewer,
+  handleDownloadManifest, handleDeleteManifest, isViewer, isSearchBarHidden = false,
 }: SavedManifestsTabProps) {
   const [searchQuery,   setSearchQuery]   = useState('')
   const [selectedMonth, setSelectedMonth] = useState('All Months')
@@ -1138,6 +1139,18 @@ export function SavedManifestsTab({
       return sortDir === 'desc' ? bNum.localeCompare(aNum) : aNum.localeCompare(bNum)
     })
   }, [savedManifests, sortDir])
+
+  const selectedMonthManifests = useMemo(() => {
+    if (selectedMonth === 'All Months') return []
+
+    return sortedManifests.filter(
+      manifest => MONTHS[manifestDate(manifest).getMonth() + 1] === selectedMonth
+    )
+  }, [sortedManifests, selectedMonth])
+  const selectedMonthDispatchTotal = selectedMonthManifests.reduce(
+    (total, manifest) => total + manifestDispatchedQty(manifest),
+    0
+  )
 
   useEffect(() => {
     if (aiResult?.sortDir) setSortDir(aiResult.sortDir)
@@ -1399,11 +1412,12 @@ export function SavedManifestsTab({
     <div className="border rounded-2xl overflow-hidden flex flex-col h-full" style={{ background: C.bg, borderColor: C.divider }}>
       <style>{AI_STYLES}</style>
 
+      <div className="flex-1 min-h-0 overflow-y-auto">
       {/* ── Header ── */}
-      <div className="px-5 sm:px-8 pt-8 pb-7 flex-shrink-0" style={{ borderBottom: `1px solid ${C.divider}` }}>
+      <div className="px-5 sm:px-8 pt-5 sm:pt-6 pb-4" style={{ borderBottom: `1px solid ${C.divider}` }}>
 
         {/* Title + actions */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-5 mb-7">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-5">
           <div>
             <div className="flex items-center gap-2.5 mb-3">
               <span className="relative flex h-2 w-2">
@@ -1439,10 +1453,18 @@ export function SavedManifestsTab({
             </button>
           </div>
         </div>
+      </div>
 
         {/* Search + AI toggle + Filter */}
         {/* ── Search + AI toggle + Filter ── */}
-<div className="flex gap-2">
+<div
+  className={`sticky top-0 z-30 flex gap-2 px-5 sm:px-8 py-2 ${
+    isSearchBarHidden
+      ? 'transition-[transform,opacity] duration-200 ease-in -translate-y-full opacity-0 pointer-events-none motion-reduce:transition-none'
+      : 'transition-none translate-y-0 opacity-100'
+  }`}
+  style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}
+>
   <div
     className="relative flex-1 rounded-[11px]"
     style={{
@@ -1783,6 +1805,41 @@ export function SavedManifestsTab({
   )}
 </div>
 
+        {selectedMonth !== 'All Months' && (
+          <div
+            role="status"
+            className="mt-4"
+          >
+            <p className="mb-2 text-xs font-semibold" style={{ color: C.textSilver }}>
+              Monthly summary · {selectedMonth}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div
+                className="flex items-center justify-between gap-4 px-4 py-3"
+                style={{ background: C.surface, border: `1px solid ${C.border}` }}
+              >
+                <span className="text-xs" style={{ color: C.textSilver }}>
+                  Total dispatched quantity
+                </span>
+                <span className="text-base font-semibold tabular-nums" style={{ color: C.textPrimary }}>
+                  {selectedMonthDispatchTotal.toLocaleString()}
+                </span>
+              </div>
+              <div
+                className="flex items-center justify-between gap-4 px-4 py-3"
+                style={{ background: C.surface, border: `1px solid ${C.border}` }}
+              >
+                <span className="text-xs" style={{ color: C.textSilver }}>
+                  Trip manifests
+                </span>
+                <span className="text-base font-semibold tabular-nums" style={{ color: C.textPrimary }}>
+                  {selectedMonthManifests.length.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* AI example chips */}
         {aiMode && !searchQuery && (
           <div className="flex flex-wrap gap-2 mt-3">
@@ -1892,7 +1949,6 @@ export function SavedManifestsTab({
             {filteredManifests.length} result{filteredManifests.length !== 1 ? 's' : ''}
           </p>
         )}
-      </div>
 
       {/* ── Column headers ── */}
       {filteredManifests.length > 0 && (
@@ -1919,7 +1975,7 @@ export function SavedManifestsTab({
       )}
 
       {/* ── Body ── */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div>
         {savedManifests.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center px-8 gap-4">
             <FileText className="w-8 h-8" style={{ color: C.textMuted }} />
@@ -1955,6 +2011,7 @@ export function SavedManifestsTab({
             />
           ))
         )}
+      </div>
       </div>
 
       {/* ── Pagination ── */}
