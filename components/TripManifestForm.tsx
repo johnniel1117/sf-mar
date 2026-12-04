@@ -707,7 +707,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
         />
 
         <main
-          className="flex-1 overflow-y-auto min-h-0 min-w-0 relative"
+          className="flex-1 overflow-y-auto min-h-0 min-w-0 relative scroll-smooth motion-reduce:scroll-auto"
           style={{ backgroundColor: C.bg }}
           onScrollCapture={handleContentScroll}
         >

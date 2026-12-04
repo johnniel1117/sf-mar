@@ -724,6 +724,7 @@ function FilterDropdown({ selectedMonth, onMonthChange, months }: {
   return (
     <div className="relative" ref={ref}>
       <button
+        data-month-filter-trigger
         onClick={() => setIsOpen(!isOpen)}
         className="h-9 px-3 sm:px-4 text-[11px] font-bold uppercase tracking-widest transition-all flex items-center gap-1.5 whitespace-nowrap"
         style={{ border: `1px solid ${C.border}`, color: C.textSub }}
@@ -731,29 +732,33 @@ function FilterDropdown({ selectedMonth, onMonthChange, months }: {
         <Calendar className="w-3 h-3 flex-shrink-0" style={{ color: C.accent }} />
         <span className="hidden sm:inline">{selectedMonth}</span>
         <span className="sm:hidden">{selectedMonth === 'All Months' ? 'Month' : selectedMonth.slice(0, 3)}</span>
-        <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3 h-3 transition-transform duration-250 ease-out ${isOpen ? 'rotate-180' : ''}`} />
       </button>
-      {isOpen && (
-        <div
-          data-navigation-scroll-exempt
-          className="absolute right-0 mt-1 w-44 bg-[#0D1117] shadow-2xl z-50 max-h-60 overflow-y-auto py-1"
-          style={{ background: C.bg, borderColor: C.border, overscrollBehavior: 'contain' }}
-        >
-          {months.map((month) => (
-            <button
-              key={month}
-              onClick={() => { onMonthChange(month); setIsOpen(false) }}
-              className={`w-full px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-widest transition-colors ${
-                selectedMonth === month
-                  ? 'text-[#9d7bf8] bg-[#9d7bf8]/6'
-                  : 'text-[#B1BAC4] hover:bg-[#21262D] hover:text-[#C9D1D9]'
-              }`}
-            >
-              {month}
-            </button>
-          ))}
-        </div>
-      )}
+      <div
+        data-navigation-scroll-exempt
+        aria-hidden={!isOpen}
+        className={`absolute right-0 mt-1 w-44 origin-top-right bg-[#0D1117] shadow-2xl z-50 max-h-60 overflow-y-auto overscroll-y-contain scroll-smooth motion-reduce:scroll-auto py-1 transition-[opacity,translate,scale] duration-200 ease-out motion-reduce:transition-none ${
+          isOpen
+            ? 'translate-y-0 scale-100 opacity-100'
+            : '-translate-y-1 scale-95 opacity-0 pointer-events-none'
+        }`}
+        style={{ background: C.bg, borderColor: C.border, overscrollBehavior: 'contain' }}
+      >
+        {months.map((month) => (
+          <button
+            key={month}
+            tabIndex={isOpen ? 0 : -1}
+            onClick={() => { onMonthChange(month); setIsOpen(false) }}
+            className={`w-full px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-widest transition-colors ${
+              selectedMonth === month
+                ? 'text-[#9d7bf8] bg-[#9d7bf8]/6'
+                : 'text-[#B1BAC4] hover:bg-[#21262D] hover:text-[#C9D1D9]'
+            }`}
+          >
+            {month}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -1443,7 +1448,7 @@ export function SavedManifestsTab({
       <div
         ref={manifestScrollContainerRef}
         data-manifest-scroll-container
-        className="flex-1 min-h-0 overflow-y-auto"
+        className="flex-1 min-h-0 overflow-y-auto scroll-smooth motion-reduce:scroll-auto"
         style={{ overflowAnchor: 'none' }}
         onScroll={(event) => {
           const container = event.currentTarget
@@ -1469,7 +1474,7 @@ export function SavedManifestsTab({
       >
       {/* ── Header ── */}
       <div
-        className={`transition-[padding] duration-300 ease-out motion-reduce:transition-none ${
+        className={`transition-[padding] duration-350 ease-in-out motion-reduce:transition-none ${
           isHeaderCompact ? 'px-4 sm:px-6 py-2' : 'px-5 sm:px-8 pt-5 sm:pt-6 pb-4'
         }`}
         style={{ borderBottom: isHeaderCompact ? 'none' : `1px solid ${C.divider}` }}
@@ -1478,7 +1483,7 @@ export function SavedManifestsTab({
         {/* Title + actions */}
         <div className={`flex ${isHeaderCompact ? 'flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4' : 'flex-col sm:flex-row justify-between items-start sm:items-end gap-5'}`}>
           <div className={`min-w-0 ${isHeaderCompact ? 'flex flex-wrap items-center gap-x-3 gap-y-1' : ''}`}>
-            <div className={`flex items-center transition-[margin] duration-300 ease-out ${isHeaderCompact ? 'gap-2 mb-0' : 'gap-2.5 mb-3'}`}>
+            <div className={`flex items-center transition-[margin] duration-350 ease-in-out ${isHeaderCompact ? 'gap-2 mb-0' : 'gap-2.5 mb-3'}`}>
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
                 <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.accent }} />
@@ -1486,7 +1491,7 @@ export function SavedManifestsTab({
               <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold">Trip Manifest</p>
             </div>
             <h2
-              className={`font-bold text-white tracking-tight transition-[font-size,line-height] duration-300 ease-out ${
+              className={`font-bold text-white tracking-tight transition-[font-size,line-height] duration-350 ease-in-out ${
                 isHeaderCompact ? 'text-base sm:text-lg leading-tight' : 'text-[clamp(1.6rem,4vw,2.6rem)] leading-[0.93]'
               }`}
               style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}
@@ -1494,7 +1499,7 @@ export function SavedManifestsTab({
               {savedManifests.length} manifest{savedManifests.length !== 1 ? 's' : ''}
             </h2>
             <p
-              className={`transition-[font-size,margin] duration-300 ease-out ${
+              className={`transition-[font-size,margin] duration-350 ease-in-out ${
                 isHeaderCompact ? 'text-[10px] mt-0' : 'text-[12px] mt-2'
               }`}
               style={{ color: C.textSilver }}
@@ -1533,7 +1538,7 @@ export function SavedManifestsTab({
         {/* Search + AI toggle + Filter */}
         {/* ── Search + AI toggle + Filter ── */}
 <div
-  className={`flex min-w-0 gap-2 ${
+  className={`flex min-w-0 gap-2 transition-[padding,width] duration-350 ease-in-out motion-reduce:transition-none ${
     isHeaderCompact
       ? 'px-4 py-2 sm:col-start-2 sm:row-start-1 sm:px-3'
       : 'px-5 sm:px-8 py-2'
