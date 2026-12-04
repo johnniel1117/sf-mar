@@ -85,7 +85,7 @@ export function ManifestTabs({
       <aside
         className={`
           fixed left-0 top-[73px] border-r flex flex-col z-50
-          transition-all duration-300 ease-in-out motion-reduce:transition-none
+          transition-[width,transform,opacity] duration-300 ease-out motion-reduce:transition-none
           w-60
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:sticky

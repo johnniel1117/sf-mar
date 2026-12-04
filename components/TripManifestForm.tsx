@@ -590,7 +590,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
       {/* ── Nav ── */}
       <nav
-  className={`relative flex-shrink-0 z-[60] flex items-center px-5 sm:px-4 gap-2 sm:gap-4 overflow-hidden transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+  className={`relative flex-shrink-0 z-[60] flex items-center px-5 sm:px-4 gap-2 sm:gap-4 overflow-hidden transition-[height,transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
     navigationHidden
       ? 'h-0 -translate-y-full opacity-0 pointer-events-none'
       : 'h-[73px] translate-y-0 opacity-100'

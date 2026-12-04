@@ -1458,10 +1458,10 @@ export function SavedManifestsTab({
         {/* Search + AI toggle + Filter */}
         {/* ── Search + AI toggle + Filter ── */}
 <div
-  className={`sticky top-0 z-30 flex gap-2 px-5 sm:px-8 py-2 ${
+    className={`sticky top-0 z-30 flex gap-2 px-5 sm:px-8 py-2 transition-[transform,opacity] duration-250 ease-out motion-reduce:transition-none ${
     isSearchBarHidden
-      ? 'transition-[transform,opacity] duration-200 ease-in -translate-y-full opacity-0 pointer-events-none motion-reduce:transition-none'
-      : 'transition-none translate-y-0 opacity-100'
+      ? '-translate-y-full opacity-0 pointer-events-none'
+      : 'translate-y-0 opacity-100'
   }`}
   style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}
 >
