@@ -1049,7 +1049,12 @@ export function SavedManifestsTab({
   const [aiMode,        setAiMode]        = useState(false)
   const [placeholderIdx, setPlaceholderIdx] = useState(0)
   const [isHeaderCompact, setIsHeaderCompact] = useState(false)
+  const [isMonitoringMenuOpen, setIsMonitoringMenuOpen] = useState(false)
+  const [isMonitoringLoading, setIsMonitoringLoading] = useState(false)
+  const [monitoringError, setMonitoringError] = useState<string | null>(null)
   const manifestScrollContainerRef = useRef<HTMLDivElement>(null)
+  const monitoringMenuRef = useRef<HTMLDivElement>(null)
+  const monitoringFirstOptionRef = useRef<HTMLButtonElement>(null)
 
   const [aiResult,  setAiResult]  = useState<{ filters: AIFilter[]; matches: (m: TripManifest) => boolean; sortDir?: 'asc' | 'desc' } | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
@@ -1058,6 +1063,27 @@ export function SavedManifestsTab({
 
   const itemsPerPage = 10
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!isMonitoringMenuOpen) return
+    monitoringFirstOptionRef.current?.focus()
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (monitoringMenuRef.current && !monitoringMenuRef.current.contains(event.target as Node)) {
+        setIsMonitoringMenuOpen(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMonitoringMenuOpen(false)
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isMonitoringMenuOpen])
 
   const truckerNames   = useMemo(() => Array.from(new Set(savedManifests.map(m => m.trucker).filter(Boolean))) as string[], [savedManifests])
   const driverNames    = useMemo(() => Array.from(new Set(savedManifests.map(m => m.driver_name).filter(Boolean))) as string[], [savedManifests])
@@ -1242,7 +1268,7 @@ export function SavedManifestsTab({
 
   // ── Excel exports ─────────────────────────────────────────────────────────
 
-  const handleDownloadMonitoring = () => {
+  const handleDownloadMonitoring = (serialsMap?: Map<string, SerialEntry[]>) => {
     const wb = XLSX.utils.book_new()
     const ws: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet([])
     let row = 0
@@ -1353,7 +1379,111 @@ export function SavedManifestsTab({
     ws['!ref'] = `A1:O${row + 5}`
     ws['!cols'] = [{wch:18},{wch:14},{wch:22},{wch:22},{wch:14},{wch:16},{wch:16},{wch:14},{wch:12},{wch:12},{wch:18},{wch:40},{wch:10},{wch:16},{wch:28}]
     XLSX.utils.book_append_sheet(wb, ws, 'Monitoring')
-    XLSX.writeFile(wb, `Manifest-Monitoring-${new Date().toISOString().slice(0,10)}.xlsx`)
+
+    if (serialsMap) {
+      const serialWs: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet([])
+      const serialHeaders = [
+        'MANIFEST NO.', 'DISPATCH DATE', 'TRUCKER', 'DRIVER', 'PLATE NO.',
+        'TRUCK TYPE', 'CONTAINER VAN NO.', 'SEAL NO.', 'DN / TRA NO.', 'SHIP TO NAME',
+        'MATERIAL CODE', 'MATERIAL DESCRIPTION', 'SERIAL NUMBER', 'LOCATION',
+        'BIN CODE', 'PRODUCT STATUS', 'SCAN BY', 'SCAN TIME',
+      ]
+      XLSX.utils.sheet_add_aoa(serialWs, [serialHeaders], { origin: 'A1' })
+
+      const serialRows: (string | number)[][] = []
+      filteredManifests.forEach(manifest => {
+        const dispatchDate = manifest.manifest_date
+          ? new Date(manifest.manifest_date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })
+          : '—'
+        ;(manifest.items || []).forEach(item => {
+          const dn = item.document_number || ''
+          const serials = serialsMap.get(dn) ?? serialsMap.get(normalizeDN(dn)) ?? []
+          serials.forEach(serial => {
+            serialRows.push([
+              manifest.manifest_number || manifest.id || '—',
+              dispatchDate,
+              manifest.trucker || '—',
+              manifest.driver_name || '—',
+              manifest.plate_no || '—',
+              manifest.truck_type || '—',
+              manifest.container_van_no || '—',
+              manifest.seal_no || '—',
+              dn || '—',
+              serial.shipToName || item.ship_to_name || '—',
+              serial.materialCode || '—',
+              serial.materialDesc || '—',
+              serial.barcode || '—',
+              serial.location || '—',
+              serial.binCode || '—',
+              serial.productStatus || '—',
+              serial.scanBy || '—',
+              String(serial.scanTime || '—'),
+            ])
+          })
+        })
+      })
+
+      if (serialRows.length) {
+        XLSX.utils.sheet_add_aoa(serialWs, serialRows, { origin: 'A2' })
+      } else {
+        XLSX.utils.sheet_add_aoa(serialWs, [['No serial data found for the selected manifests.']], { origin: 'A2' })
+      }
+
+      const serialHeaderStyle = {
+        font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '1E3A5F' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: bThin,
+      }
+      serialHeaders.forEach((_, col) => {
+        const cell = serialWs[XLSX.utils.encode_cell({ r: 0, c: col })]
+        if (cell) cell.s = serialHeaderStyle
+      })
+      const serialDataRowCount = Math.max(serialRows.length, 1)
+      for (let dataRow = 0; dataRow < serialDataRowCount; dataRow++) {
+        const fill = { fgColor: { rgb: dataRow % 2 === 0 ? 'F9FAFB' : 'FFFFFF' } }
+        for (let col = 0; col < serialHeaders.length; col++) {
+          const cell = serialWs[XLSX.utils.encode_cell({ r: dataRow + 1, c: col })]
+          if (cell) {
+            cell.s = {
+              font: { sz: 10 },
+              fill,
+              border: bThin,
+              alignment: { vertical: 'center', wrapText: true },
+            }
+          }
+        }
+      }
+      serialWs['!ref'] = `A1:R${serialDataRowCount + 1}`
+      serialWs['!rows'] = [{ hpt: 32 }]
+      serialWs['!cols'] = [{ wch: 18 }, { wch: 14 }, { wch: 22 }, { wch: 22 }, { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 18 }, { wch: 40 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 20 }, { wch: 20 }]
+      XLSX.utils.book_append_sheet(wb, serialWs, 'Serial List')
+    }
+
+    const monthLabel = selectedMonth === 'All Months' ? 'All-Months' : selectedMonth
+    XLSX.writeFile(wb, `Manifest-Monitoring-${monthLabel}.xlsx`)
+  }
+
+  const handleDownloadMonitoringWithSerials = async () => {
+    setIsMonitoringMenuOpen(false)
+    setMonitoringError(null)
+    setIsMonitoringLoading(true)
+    try {
+      const dns = Array.from(new Set(
+        filteredManifests.flatMap(manifest =>
+          (manifest.items || [])
+            .map(item => item.document_number)
+            .filter((dn): dn is string => !!dn)
+        )
+      ))
+      const serialsMap = await fetchSerialData(dns)
+      handleDownloadMonitoring(serialsMap)
+    } catch (error) {
+      console.error('Failed to download monitoring with serial list:', error)
+      setMonitoringError('Could not generate monitoring with serial list. Please try again.')
+    } finally {
+      setIsMonitoringLoading(false)
+    }
   }
 
   const handleExportAll = () => {
@@ -1516,16 +1646,56 @@ export function SavedManifestsTab({
           </div>
 
           <div className={`flex gap-2 flex-shrink-0 w-full sm:w-auto ${isHeaderCompact ? 'hidden' : ''}`}>
-            <button
-              onClick={handleDownloadMonitoring}
-              disabled={filteredManifests.length === 0}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest hover:bg-gray-100 transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
-                isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
-              }`}
-              style={{ border: '1px solid #fff', background: '#fff', color: C.bg }}
-            >
-              Monitoring
-            </button>
+            <div className="relative flex-1 sm:flex-none" ref={monitoringMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsMonitoringMenuOpen(open => !open)}
+                disabled={filteredManifests.length === 0 || isMonitoringLoading}
+                aria-haspopup="menu"
+                aria-expanded={isMonitoringMenuOpen}
+                className={`w-full inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest hover:bg-gray-100 transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
+                  isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
+                }`}
+                style={{ border: '1px solid #fff', background: '#fff', color: C.bg }}
+              >
+                {isMonitoringLoading ? 'Preparing...' : 'Monitoring'}
+                <ChevronDown className={`w-3 h-3 transition-transform ${isMonitoringMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              <div
+                role="menu"
+                aria-hidden={!isMonitoringMenuOpen}
+                className={`absolute right-0 mt-1 min-w-48 bg-[#0D1117] shadow-2xl z-50 py-1 transition-[opacity,translate,scale] duration-200 ease-out motion-reduce:transition-none ${
+                  isMonitoringMenuOpen
+                    ? 'translate-y-0 scale-100 opacity-100'
+                    : '-translate-y-1 scale-95 opacity-0 pointer-events-none'
+                }`}
+                style={{ border: `1px solid ${C.border}` }}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={isMonitoringMenuOpen ? 0 : -1}
+                  ref={monitoringFirstOptionRef}
+                  onClick={() => {
+                    setIsMonitoringMenuOpen(false)
+                    setMonitoringError(null)
+                    handleDownloadMonitoring()
+                  }}
+                  className="w-full px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-widest text-[#B1BAC4] hover:bg-[#21262D] hover:text-[#C9D1D9]"
+                >
+                  No Serial
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={isMonitoringMenuOpen ? 0 : -1}
+                  onClick={handleDownloadMonitoringWithSerials}
+                  className="w-full px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-widest text-[#B1BAC4] hover:bg-[#21262D] hover:text-[#C9D1D9]"
+                >
+                  With Serial List
+                </button>
+              </div>
+            </div>
             <button
               onClick={handleExportAll}
               disabled={filteredManifests.length === 0}
@@ -1539,6 +1709,9 @@ export function SavedManifestsTab({
             </button>
           </div>
         </div>
+        {monitoringError && (
+          <p role="alert" className="mt-2 text-xs text-red-400">{monitoringError}</p>
+        )}
       </div>
 
         {/* Search + AI toggle + Filter */}
