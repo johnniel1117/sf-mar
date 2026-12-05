@@ -4,7 +4,7 @@ import { useState, useCallback, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import {
   Home, CheckCircle2,
-  Search, Printer, AlertCircle, Package,
+  Search, Printer, AlertCircle,
   X, ChevronRight, FileSpreadsheet, MapPin, Hash, ClipboardList,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -18,10 +18,10 @@ const C = {
   border:       '#30363D',
   borderHover:  '#8B949E',
   divider:      '#21262D',
-  accent:       '#9d7bf8',
-  accentHover:  '#b59dff',
-  accentGlow:   'rgba(157, 123, 248, 0.25)',
   amber:        '#C1F85C',
+  warning:      '#F5A623',
+  danger:       '#F85149',
+  white:        '#FFFFFF',
   textPrimary:  '#C9D1D9',
   textSilver:   '#B1BAC4',
   textSub:      '#8B949E',
@@ -30,7 +30,7 @@ const C = {
   inputBg:      '#0D1117',
   inputBorder:  '#30363D',
   inputText:    '#C9D1D9',
-  inputFocus:   '#C1F85C',
+  inputFocus:   '#1F6FEB',
   stripeEven:   '#161B22',
   stripeOdd:    '#0D1117',
 }
@@ -461,33 +461,23 @@ function DropZone({ onFile, loaded, fileName }: { onFile: (f: File) => void; loa
       onClick={() => inputRef.current?.click()}
       className="relative cursor-pointer transition-all duration-200"
       style={{
-        border:     `1px solid ${loaded ? 'rgba(34,197,94,0.4)' : dragging ? C.inputFocus : C.border}`,
-        background: loaded ? 'rgba(34,197,94,0.04)' : dragging ? `${C.inputFocus}08` : C.surface,
-        padding: '20px 18px',
+        border:     `1px solid ${loaded ? C.borderHover : dragging ? C.inputFocus : C.border}`,
+        background: dragging ? `${C.inputFocus}08` : C.surface,
+        padding: '16px',
       }}
     >
       <input ref={inputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }}
         onChange={e => { if (e.target.files?.[0]) onFile(e.target.files[0]) }} />
 
-      <div className="flex items-center gap-2 mb-3">
-        <span className="w-5 h-5 flex items-center justify-center text-[10px] font-bold"
-          style={{ background: loaded ? 'rgba(0, 100, 37, 0.1)' : 'rgba(25, 232, 60, 0.1)', border: `1px solid ${loaded ? 'rgba(34,197,94,0.3)' : 'rgba(25, 232, 60, 0.2)'}`, color: loaded ? '#22c55e' : C.accent }}>
-          {loaded ? '✓' : '1'}
-        </span>
-        <span className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: C.textMuted }}>
-          {loaded ? 'Loaded' : 'Required'}
-        </span>
-      </div>
-
-      <div className="flex items-start gap-3">
-        <div className="w-8 h-8 flex items-center justify-center flex-shrink-0 mt-0.5"
-          style={{ background: loaded ? 'rgba(34,197,94,0.1)' : 'rgba(255,255,255,0.04)', border: `1px solid ${loaded ? 'rgba(34,197,94,0.25)' : C.border}` }}>
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 flex items-center justify-center flex-shrink-0"
+          style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${C.border}` }}>
           {loaded
-            ? <CheckCircle2 className="w-4 h-4" style={{ color: '#22c55e' }} />
+            ? <CheckCircle2 className="w-4 h-4" style={{ color: C.textSilver }} />
             : <FileSpreadsheet className="w-4 h-4" style={{ color: C.textGhost }} />}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate leading-snug" style={{ color: loaded ? '#86efac' : C.textSilver }}>
+          <p className="text-sm font-semibold truncate leading-snug" style={{ color: loaded ? C.textPrimary : C.textSilver }}>
             {loaded ? fileName : 'DN Reference File'}
           </p>
           <p className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>
@@ -506,7 +496,7 @@ function AreaBadge({ area, size = 'sm' }: { area: string; size?: 'sm' | 'md' }) 
   return (
     <span
       className={`inline-flex items-center gap-1 font-bold uppercase tracking-wider ${size === 'md' ? 'px-3 py-1 text-[11px]' : 'px-2 py-0.5 text-[10px]'}`}
-      style={{ background: hasArea ? 'rgba(193,248,92,0.08)' : 'rgba(255,255,255,0.03)', border: `1px solid ${hasArea ? 'rgba(193,248,92,0.25)' : C.border}`, color: hasArea ? '#C1F85C' : C.textGhost, whiteSpace: 'nowrap' }}
+      style={{ background: hasArea ? `${C.amber}14` : 'rgba(255,255,255,0.03)', border: `1px solid ${hasArea ? `${C.amber}40` : C.border}`, color: hasArea ? C.amber : C.textGhost, whiteSpace: 'nowrap' }}
     >
       <MapPin className={size === 'md' ? 'w-3 h-3' : 'w-2.5 h-2.5'} />
       {hasArea ? area : 'N/A'}
@@ -535,7 +525,7 @@ function SummaryPreview({ entries, onClose, onPrint }: {
           style={{ borderBottom: `1px solid ${C.border}` }}>
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 flex items-center justify-center"
-              style={{ background: 'rgba(245,166,35,0.1)', border: `1px solid rgba(245,166,35,0.25)` }}>
+              style={{ background: `${C.amber}14`, border: `1px solid ${C.amber}45` }}>
               <ClipboardList className="w-4 h-4" style={{ color: C.amber }} />
             </div>
             <div>
@@ -624,7 +614,7 @@ function SummaryPreview({ entries, onClose, onPrint }: {
             </button>
             <button onClick={onPrint}
               className="flex items-center gap-2 px-5 h-9 text-[11px] font-bold uppercase tracking-widest transition-all"
-              style={{ background: C.amber, color: '#000' }}
+              style={{ background: C.amber, color: C.bg }}
               onMouseEnter={e => (e.currentTarget.style.opacity = '0.88')}
               onMouseLeave={e => (e.currentTarget.style.opacity = '1')}>
               <Printer className="w-3.5 h-3.5" />
@@ -651,6 +641,7 @@ export function PickingListMaker() {
   const [expandedDN,     setExpandedDN]     = useState<string | null>(null)
   const [printArea,      setPrintArea]      = useState('')
   const [showSummary,    setShowSummary]    = useState(false)
+  const [headerCompact,  setHeaderCompact]  = useState(false)
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error'; show: boolean }>({
     message: '', type: 'success', show: false,
@@ -763,159 +754,86 @@ export function PickingListMaker() {
       )}
 
       {/* ── Nav ── */}
-      <nav className="relative flex-shrink-0 h-[73px] z-[60] flex items-center px-5 sm:px-8 gap-3 sm:gap-4"
+      <nav className="relative flex-shrink-0 h-16 z-[60] flex items-center px-4 sm:px-6 gap-3 sm:gap-4"
         style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}>
-        <Link href="/" className="p-2 rounded-full transition-colors flex-shrink-0" style={{ color: C.textSub }}
-          onMouseEnter={e => { e.currentTarget.style.backgroundColor = C.surfaceHover; const svg = e.currentTarget.querySelector('svg') as SVGElement | null; if (svg) svg.style.color = 'white' }}
-          onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; const svg = e.currentTarget.querySelector('svg') as SVGElement | null; if (svg) svg.style.color = C.textSub }}
-          title="Home">
+        <Link href="/" className="p-2 rounded-full transition-colors flex-shrink-0 hover:bg-[#21262D]"
+          style={{ color: C.textSub }} title="Home">
           <Home className="w-4 h-4 transition-colors" />
         </Link>
         <div className="w-px h-4 flex-shrink-0 hidden sm:block" style={{ backgroundColor: C.divider }} />
         <div className="flex items-center gap-3 flex-shrink-0">
-          <img src="/sf-light.png" alt="SF Express" className="h-5 sm:h-6 w-auto" />
+          <img src="/sf-light.png" alt="SF Express" className="h-5 w-auto" />
           <div className="w-px h-4 hidden sm:block" style={{ backgroundColor: C.divider }} />
-          <p className="text-[10px] uppercase tracking-[0.2em] font-bold hidden sm:block" style={{ color: C.textSub }}>Picking List</p>
-        </div>
-        <div className="flex-1" />
-        <div className="flex items-center gap-2 sm:gap-3">
-          {processed && selected.size > 0 && (
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 flex-shrink-0"
-              style={{ border: `1px solid ${C.inputFocus}40`, background: `${C.inputFocus}05` }}>
-              <Package className="w-3.5 h-3.5" style={{ color: C.inputFocus }} />
-              <span className="text-[10px] uppercase tracking-[0.15em] font-bold" style={{ color: C.inputFocus }}>Total Qty</span>
-              <span className="text-[11px] tabular-nums" style={{ color: C.textPrimary }}>{totalSelectedQty.toLocaleString()}</span>
-            </div>
-          )}
-          {processed && (
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 flex-shrink-0" style={{ border: `1px solid ${C.border}` }}>
-              <span className="text-[10px] uppercase tracking-[0.15em]" style={{ color: C.textSub }}>Selected</span>
-              <span className="text-[11px] tabular-nums font-bold" style={{ color: C.textPrimary }}>{selected.size} / {matchedDNs.length}</span>
-            </div>
-          )}
-
-          {/* Summary button */}
-          {processed && (
-            <button
-              onClick={() => { if (selectedEntries.length) setShowSummary(true) }}
-              disabled={selected.size === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 border text-[10px] font-bold uppercase tracking-widest transition-all duration-150"
-              style={{ borderColor: selected.size > 0 ? C.amber : C.border, color: selected.size > 0 ? C.amber : C.textSub, background: selected.size > 0 ? `${C.amber}08` : 'transparent', cursor: selected.size > 0 ? 'pointer' : 'not-allowed' }}
-              title="View & print pull-out summary sheet">
-              <ClipboardList className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Summary</span>
-            </button>
-          )}
-
-          {processed && (
-            <button
-              onClick={() => { const toPrint = matchedDNs.filter(dn => selected.has(dn.rawDN)); if (!toPrint.length) return; printAllPickingLists(toPrint, printTime, printArea) }}
-              disabled={selected.size === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 border text-[10px] font-bold uppercase tracking-widest transition-all duration-150"
-              style={{ borderColor: selected.size > 0 ? C.accent : C.border, color: selected.size > 0 ? C.accent : C.textSub, background: selected.size > 0 ? `${C.accent}08` : 'transparent', cursor: selected.size > 0 ? 'pointer' : 'not-allowed' }}>
-              <Printer className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Print All ({selected.size})</span>
-              <span className="sm:hidden">Print</span>
-            </button>
-          )}
+          <p className="text-xs font-semibold hidden sm:block" style={{ color: C.textSub }}>Picking List</p>
         </div>
       </nav>
 
       {/* ── Body ── */}
-      <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="p-5 sm:p-8 lg:p-10">
-          <div className="overflow-hidden rounded-2xl" style={{ background: C.bg, border: `1px solid ${C.border}` }}>
-
+      <div className="flex-1 min-h-0 p-4 sm:p-6">
+        <div className="h-full min-h-0 overflow-hidden rounded-2xl flex flex-col"
+          style={{ background: C.bg, border: `1px solid ${C.divider}` }}>
+          <div className="flex-1 min-h-0 overflow-y-auto"
+            onScroll={e => setHeaderCompact(e.currentTarget.scrollTop > 40)}>
             {/* Card header */}
-            <div className="px-5 sm:px-8 pt-8 pb-7" style={{ borderBottom: `1px solid ${C.border}` }}>
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-5 mb-7">
-                <div>
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
-                      <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.accent }} />
-                    </span>
-                    <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold" >Picking List Generator</p>
-                  </div>
-                  <h2 className="text-[clamp(1.6rem,4vw,2.6rem)] font-bold leading-[0.93] tracking-tight"style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
-                    Generate Picking Lists
-                  </h2>
-                  <p className="text-[12px] mt-2" style={{ color: C.textSilver }}>SF Express · Cebu Warehouse</p>
-                </div>
+            <div className={`sticky top-0 z-30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-all duration-300 ${headerCompact ? 'px-4 sm:px-6 py-3' : 'px-5 sm:px-8 py-4'}`}
+              style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}>
+              <div className="min-w-0">
+                <h2 className={`font-bold tracking-tight transition-all duration-300 ${headerCompact ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl'}`}
+                  style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
+                  Generate Picking Lists
+                </h2>
                 {processed && (
-                  <div className="hidden sm:flex items-center gap-6">
-                    <div className="text-right">
-                      <p className="text-[10px] uppercase tracking-widest font-bold mb-1" style={{ color: C.textMuted }}>Matched</p>
-                      <p className="text-3xl font-black tabular-nums leading-none" style={{ color: '#22c55e' }}>{matchedDNs.length}</p>
-                    </div>
-                    {unmatchedDNs.length > 0 && (
-                      <>
-                        <div className="w-px h-10" style={{ background: C.divider }} />
-                        <div className="text-right">
-                          <p className="text-[10px] uppercase tracking-widest font-bold mb-1" style={{ color: C.textMuted }}>Not Found</p>
-                          <p className="text-3xl font-black tabular-nums leading-none" style={{ color: C.textGhost }}>{unmatchedDNs.length}</p>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  <p className="text-[11px] mt-1 truncate" style={{ color: C.textMuted }}>
+                    {matchedDNs.length} matched · {selected.size} selected · {totalSelectedQty.toLocaleString()} total qty
+                    {unmatchedDNs.length > 0 ? ` · ${unmatchedDNs.length} not found` : ''}
+                  </p>
                 )}
               </div>
-
-              {/* Steps */}
-              <div className="flex items-center justify-center gap-0">
-                {[
-                  { n: 1, short: 'DN Reference', done: !!dnInfoMap },
-                  { n: 2, short: 'Enter DNs',    done: !!dnInput.trim() },
-                  { n: 3, short: 'Match & Print', done: processed },
-                ].map((step, idx) => {
-                  const isActive =
-                    (step.n === 1 && !dnInfoMap) ||
-                    (step.n === 2 && !!dnInfoMap && !dnInput.trim()) ||
-                    (step.n === 3 && !!dnInfoMap && !!dnInput.trim() && !processed)
-                  return (
-                    <div key={step.n} className="flex items-center">
-                      <div className="flex items-center gap-1.5 sm:gap-2.5">
-                        <div className="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center flex-shrink-0 transition-all duration-300"
-                          style={{ background: step.done ? 'rgba(34,197,94,0.1)' : isActive ? C.accent : 'transparent', border: step.done ? '1px solid rgba(34,197,94,0.3)' : isActive ? 'none' : `1px solid ${C.border}`, color: step.done ? '#22c55e' : isActive ? '#fff' : C.textGhost }}>
-                          {step.done ? <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" /> : <span className="text-[11px] font-bold">{step.n}</span>}
-                        </div>
-                        <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-bold transition-colors"
-                          style={{ color: step.done ? '#22c55e' : isActive ? C.textPrimary : C.textMuted }}>{step.short}</p>
-                      </div>
-                      {idx < 2 && (
-                        <div className="w-12 sm:w-20 mx-2 sm:mx-4">
-                          <div className="h-px transition-all duration-500" style={{ background: step.done ? 'rgba(34,197,94,0.35)' : C.divider }} />
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
+              {processed && (
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    onClick={() => { if (selectedEntries.length) setShowSummary(true) }}
+                    disabled={selected.size === 0}
+                    className={`${headerCompact ? 'px-2.5 py-1.5' : 'px-3 py-2'} flex items-center justify-center gap-1.5 border text-[10px] font-bold uppercase tracking-widest transition-all duration-150`}
+                    style={{ borderColor: selected.size > 0 ? C.white : C.border, color: selected.size > 0 ? C.bg : C.textMuted, background: selected.size > 0 ? C.white : C.surface, cursor: selected.size > 0 ? 'pointer' : 'not-allowed' }}
+                    title="View & print pull-out summary sheet">
+                    <ClipboardList className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Summary</span>
+                  </button>
+                  <button
+                    onClick={() => { const toPrint = matchedDNs.filter(dn => selected.has(dn.rawDN)); if (toPrint.length) printAllPickingLists(toPrint, printTime, printArea) }}
+                    disabled={selected.size === 0}
+                    className={`${headerCompact ? 'px-2.5 py-1.5' : 'px-3 py-2'} flex items-center justify-center gap-1.5 border text-[10px] font-bold uppercase tracking-widest transition-all duration-150`}
+                    style={{ borderColor: selected.size > 0 ? C.amber : C.border, color: selected.size > 0 ? C.bg : C.textMuted, background: selected.size > 0 ? C.amber : C.surface, cursor: selected.size > 0 ? 'pointer' : 'not-allowed' }}>
+                    <Printer className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Print All ({selected.size})</span>
+                    <span className="sm:hidden">Print</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Card body */}
             <div className="p-5 sm:p-8 space-y-6">
 
-              {/* Step 1 */}
+              {/* DN reference */}
               <div className="space-y-3">
-                <p className="text-[10px] uppercase tracking-[0.25em] font-bold" style={{ color: C.textMuted }}>Step 1 — Upload DN Reference</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: C.textPrimary }}>Upload DN Reference</p>
                 <DropZone onFile={handleDNInfo} loaded={!!dnInfoMap} fileName={dnInfoFile} />
                 {dnInfoMap && (
-                  <div className="flex items-center justify-between px-3 py-2" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
-                    <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="w-3.5 h-3.5" style={{ color: C.textGhost }} />
-                      <span className="text-[11px]" style={{ color: C.textSub }}>
-                        <span style={{ color: C.accent }}>{availableDNs}</span> DNs found in reference file
-                      </span>
-                    </div>
+                  <div className="flex items-center gap-2 py-1">
+                    <FileSpreadsheet className="w-3.5 h-3.5" style={{ color: C.textGhost }} />
+                    <span className="text-[11px]" style={{ color: C.textMuted }}>
+                      {availableDNs} DNs found in reference file
+                    </span>
                   </div>
                 )}
               </div>
 
-              {/* Step 2 */}
+              {/* DN input */}
               <div className="space-y-3" style={{ borderTop: `1px solid ${C.border}`, paddingTop: '24px' }}>
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] uppercase tracking-[0.25em] font-bold" style={{ color: C.textMuted }}>Step 2 — Enter DN Numbers</p>
+                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: C.textPrimary }}>Enter DN Numbers</p>
                   <span className="text-[10px]" style={{ color: C.textGhost }}>Separate by newline, comma, or semicolon</span>
                 </div>
                 <div className="relative">
@@ -939,12 +857,10 @@ export function PickingListMaker() {
                   )}
                 </div>
                 {dnInput.trim() && (
-                  <div className="flex items-center gap-2 px-3 py-2" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
+                  <div className="flex items-center gap-2 py-1">
                     <Hash className="w-3.5 h-3.5" style={{ color: C.textGhost }} />
-                    <span className="text-[11px]" style={{ color: C.textSub }}>
-                      <span style={{ color: C.textPrimary }}>
-                        {new Set(parseDNList(dnInput).map(dn => dn.replace(/^0+/, ''))).size}
-                      </span> unique DN numbers entered
+                    <span className="text-[11px]" style={{ color: C.textMuted }}>
+                      {new Set(parseDNList(dnInput).map(dn => dn.replace(/^0+/, ''))).size} unique DN numbers entered
                       {parseDNList(dnInput).length !== new Set(parseDNList(dnInput).map(dn => dn.replace(/^0+/, ''))).size && (
                         <span style={{ color: C.amber }}> ({parseDNList(dnInput).length - new Set(parseDNList(dnInput).map(dn => dn.replace(/^0+/, ''))).size} dup)</span>
                       )}
@@ -954,15 +870,10 @@ export function PickingListMaker() {
               </div>
 
               {/* Match button */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2 pb-1"
-                style={{ borderTop: `1px solid ${C.border}` }}>
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.25em] font-bold mb-1" style={{ color: C.textMuted }}>Step 3 — Match &amp; Generate</p>
-                  <p className="text-[12px]" style={{ color: C.textGhost }}>Look up each DN in the reference file and generate picking lists</p>
-                </div>
+              <div className="flex justify-end pt-4" style={{ borderTop: `1px solid ${C.border}` }}>
                 <button onClick={handleMatch} disabled={!canProcess}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 font-bold text-xs uppercase tracking-widest transition-all duration-150 flex-shrink-0"
-                  style={{ background: canProcess ? C.accent : C.textGhost, color: '#fff', cursor: canProcess ? 'pointer' : 'not-allowed', boxShadow: canProcess ? `0 8px 24px ${C.accentGlow}` : 'none', opacity: canProcess ? 1 : 0.5 }}>
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 font-bold text-[11px] uppercase tracking-widest transition-all duration-150 flex-shrink-0"
+                  style={{ background: C.amber, color: C.bg, cursor: canProcess ? 'pointer' : 'not-allowed', opacity: canProcess ? 1 : 0.3 }}>
                   <Search className="w-3.5 h-3.5" />
                   Match &amp; Generate
                 </button>
@@ -973,51 +884,22 @@ export function PickingListMaker() {
                 <div className="space-y-4" style={{ borderTop: `1px solid ${C.border}`, paddingTop: '24px' }}>
 
                   {/* Area Input */}
-                  <div className="p-4" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
-                    <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-[11px] uppercase tracking-[0.2em] font-bold mb-1" style={{ color: C.textMuted }}>Area / Batch Name</p>
-                        <p className="text-[12px]" style={{ color: C.textSub }}>Enter the area or batch name to be printed on the picking lists</p>
-                      </div>
-                      <div className="relative flex-1 sm:flex-none sm:w-64">
-                        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: C.textGhost }} />
-                        <input
-                          value={printArea}
-                          onChange={e => setPrintArea(e.target.value)}
-                          placeholder="e.g., BATCH 1 CEBU AREA"
-                          className="w-full h-10 pl-10 pr-4 text-[13px] outline-none transition-all font-mono"
-                          style={{ background: C.inputBg, border: `1px solid ${C.inputBorder}`, color: C.inputText }}
-                          onFocus={e => (e.currentTarget.style.borderColor = C.inputFocus)}
-                          onBlur={e => (e.currentTarget.style.borderColor = C.inputBorder)}
-                        />
-                      </div>
+                  <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center sm:justify-between py-4 border-b"
+                    style={{ borderColor: C.divider }}>
+                    <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: C.textPrimary }}>Area / Batch Name</p>
+                    <div className="relative flex-1 sm:flex-none sm:w-64 w-full">
+                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: C.textGhost }} />
+                      <input
+                        value={printArea}
+                        onChange={e => setPrintArea(e.target.value)}
+                        placeholder="e.g., BATCH 1 CEBU AREA"
+                        className="w-full h-10 pl-10 pr-4 text-[13px] outline-none transition-all font-mono"
+                        style={{ background: C.inputBg, border: `1px solid ${C.inputBorder}`, color: C.inputText }}
+                        onFocus={e => (e.currentTarget.style.borderColor = C.inputFocus)}
+                        onBlur={e => (e.currentTarget.style.borderColor = C.inputBorder)}
+                      />
                     </div>
                   </div>
-
-                  {/* Summary CTA banner */}
-                  {selectedEntries.length > 0 && (
-                    <div className="flex items-center justify-between px-4 py-3"
-                      style={{ background: 'rgba(245,166,35,0.04)', border: `1px solid rgba(245,166,35,0.2)` }}>
-                      <div className="flex items-center gap-3">
-                        <ClipboardList className="w-4 h-4 flex-shrink-0" style={{ color: C.amber }} />
-                        <div>
-                          <p className="text-[11px] font-bold" style={{ color: C.amber }}>Pull-Out Summary Sheet</p>
-                          <p className="text-[10px]" style={{ color: C.textSub }}>
-                            {selectedEntries.length} DN{selectedEntries.length !== 1 ? 's' : ''} · {totalSelectedQty} pcs total — view before printing
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => setShowSummary(true)}
-                        className="flex items-center gap-1.5 px-4 h-8 text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
-                        style={{ background: C.amber, color: '#000' }}
-                        onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
-                        onMouseLeave={e => (e.currentTarget.style.opacity = '1')}>
-                        <ClipboardList className="w-3.5 h-3.5" />
-                        View Summary
-                      </button>
-                    </div>
-                  )}
 
                   {/* Search + Select All */}
                   <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
@@ -1030,16 +912,14 @@ export function PickingListMaker() {
                         onFocus={e => (e.currentTarget.style.borderColor = C.inputFocus)}
                         onBlur={e  => (e.currentTarget.style.borderColor = C.border)} />
                       {search && (
-                        <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 hover:text-white transition-colors" style={{ color: C.textSilver }}>
+                        <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors" style={{ color: C.textSilver }}>
                           <X className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
                     <button onClick={toggleAll}
                       className="h-9 px-4 text-[11px] font-bold uppercase tracking-widest transition-all whitespace-nowrap"
-                      style={{ border: `1px solid ${C.border}`, color: C.textSub }}
-                      onMouseEnter={e => { e.currentTarget.style.borderColor = C.borderHover; e.currentTarget.style.color = C.textPrimary }}
-                      onMouseLeave={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.textSub }}>
+                      style={{ border: `1px solid ${C.border}`, background: C.white, color: C.bg }}>
                       {selected.size === matchedDNs.length ? 'Deselect All' : 'Select All'}
                     </button>
                   </div>
@@ -1085,15 +965,15 @@ export function PickingListMaker() {
                           <div className="flex items-center gap-3 sm:gap-5 px-4 py-5 cursor-pointer select-none"
                             onClick={() => setExpandedDN(isExpanded ? null : dn.rawDN)}>
                             <div onClick={e => { e.stopPropagation(); toggleSelect(dn.rawDN) }}
-                              className="w-5 h-5 flex items-center justify-center flex-shrink-0 transition-all cursor-pointer text-white text-[12px]"
-                              style={{ border: `2px solid ${isSelected ? '#3b82f6' : C.border}`, background: isSelected ? '#3b82f6' : 'transparent' }}
+                              className="w-5 h-5 flex items-center justify-center flex-shrink-0 transition-all cursor-pointer text-[12px]"
+                              style={{ border: `2px solid ${isSelected ? C.amber : C.border}`, background: isSelected ? C.amber : 'transparent', color: C.bg }}
                               onMouseEnter={e => { if (!isSelected) e.currentTarget.style.borderColor = C.borderHover }}
                               onMouseLeave={e => { if (!isSelected) e.currentTarget.style.borderColor = C.border }}>
                               {isSelected ? '✓' : ''}
                             </div>
 
                             <div className="flex-1 min-w-0">
-                              <p className="text-[15px] font-semibold truncate leading-snug transition-colors group-hover:text-white" style={{ color: C.textPrimary }}>
+                              <p className="text-[15px] font-semibold truncate leading-snug" style={{ color: C.textPrimary }}>
                                 {dn.shipToName || dn.dealer || '—'}
                               </p>
                               <div className="flex items-center gap-2 mt-1 sm:hidden">
@@ -1108,20 +988,20 @@ export function PickingListMaker() {
                               <AreaBadge area={dn.area} size="sm" />
                             </div>
 
-                            <span className="w-10 text-center text-2xl font-bold group-hover:text-white transition-colors tabular-nums flex-shrink-0" style={{ color: C.textPrimary }}>
+                            <span className="w-10 text-center text-2xl font-bold tabular-nums flex-shrink-0" style={{ color: C.textPrimary }}>
                               {items.length}
                             </span>
-                            <span className="w-12 text-right text-2xl font-bold group-hover:text-white transition-colors tabular-nums leading-none flex-shrink-0" style={{ color: C.textPrimary }}>
+                            <span className="w-12 text-right text-2xl font-bold tabular-nums leading-none flex-shrink-0" style={{ color: C.textPrimary }}>
                               {totalQty}
                             </span>
                             <ChevronRight className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
-                              style={{ color: isExpanded ? C.accent : C.textGhost }} />
+                              style={{ color: isExpanded ? C.amber : C.textGhost }} />
                           </div>
 
                           {isExpanded && (
                             <div className="px-4 pb-6 sm:px-8" style={{ borderTop: `1px solid ${C.divider}` }}>
                               <div className="flex items-center gap-3 mt-5 mb-5">
-                                <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: C.textMuted }}>Area</span>
+                                <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: C.textPrimary }}>Area</span>
                                 <AreaBadge area={dn.area} size="md" />
                               </div>
                               <div className="mb-5 overflow-hidden" style={{ border: `1px solid ${C.divider}` }}>
@@ -1135,24 +1015,22 @@ export function PickingListMaker() {
                                     style={{ background: idx % 2 === 0 ? C.stripeEven : C.stripeOdd, borderBottom: idx < items.length - 1 ? `1px solid ${C.divider}` : 'none' }}
                                     onMouseEnter={e => { e.currentTarget.style.background = C.surfaceHover }}
                                     onMouseLeave={e => { e.currentTarget.style.background = idx % 2 === 0 ? C.stripeEven : C.stripeOdd }}>
-                                    <span className="text-[11px] font-bold group-hover/row:text-[#C1F85C] transition-colors" style={{ color: C.textMuted }}>{item.materialCode}</span>
-                                    <span className="text-[13px] truncate group-hover/row:text-white transition-colors" style={{ color: C.textPrimary }}>{item.customerModel || item.materialDesc || '—'}</span>
-                                    <span className="text-[13px] hidden sm:block" style={{ color: C.textSilver }}>{item.location || '—'}</span>
-                                    <span className="text-[13px] font-bold text-white tabular-nums text-right sm:text-left">{item.quantity}</span>
+                                    <span className="text-[11px] font-bold" style={{ color: C.textMuted }}>{item.materialCode}</span>
+                                    <span className="text-[13px] truncate" style={{ color: C.textPrimary }}>{item.customerModel || item.materialDesc || '—'}</span>
+                                    <span className="text-[13px] hidden sm:block" style={{ color: C.textSub }}>{item.location || '—'}</span>
+                                    <span className="text-[13px] font-bold tabular-nums text-right sm:text-left" style={{ color: C.textPrimary }}>{item.quantity}</span>
                                   </div>
                                 ))}
                               </div>
                               <div className="flex flex-wrap gap-3 items-center pt-2">
                                 <button onClick={() => printPickingList(dn, printTime, printArea)}
                                   className="inline-flex items-center gap-1.5 px-4 py-2 border text-[11px] font-bold uppercase tracking-widest transition-all"
-                                  style={{ border: `1px solid ${C.amber}40`, color: C.amber }}
-                                  onMouseEnter={e => { e.currentTarget.style.background = `${C.amber}05`; e.currentTarget.style.borderColor = C.amber }}
-                                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = `${C.amber}40` }}>
+                                  style={{ border: `1px solid ${C.amber}`, background: C.amber, color: C.bg }}>
                                   <Printer className="w-3.5 h-3.5" /> Print
                                 </button>
                                 <button onClick={() => toggleSelect(dn.rawDN)}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest hover:text-white transition-all"
-                                  style={{ border: `1px solid ${C.border}`, color: C.textPrimary }}>
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest transition-all"
+                                  style={{ border: `1px solid ${C.border}`, color: C.textSub }}>
                                   {isSelected
                                     ? <><X className="w-3.5 h-3.5" /> Deselect</>
                                     : <><CheckCircle2 className="w-3.5 h-3.5" /> Select</>}
@@ -1167,17 +1045,17 @@ export function PickingListMaker() {
 
                   {/* Unmatched warning */}
                   {unmatchedDNs.length > 0 && (
-                    <div className="p-4 sm:p-5" style={{ background: 'rgba(245,166,35,0.03)', border: `1px solid rgba(245,166,35,0.15)` }}>
+                    <div className="p-4 sm:p-5" style={{ background: `${C.warning}08`, border: `1px solid ${C.warning}26` }}>
                       <div className="flex items-center gap-2 mb-3">
-                        <AlertCircle className="w-4 h-4 flex-shrink-0" style={{ color: C.amber }} />
-                        <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: C.amber }}>
+                        <AlertCircle className="w-4 h-4 flex-shrink-0" style={{ color: C.warning }} />
+                        <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: C.warning }}>
                           Not Found in Reference ({unmatchedDNs.length})
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {unmatchedDNs.map(dn => (
                           <span key={dn} className="px-3 py-1 text-[12px] font-mono"
-                            style={{ background: 'rgba(245,166,35,0.06)', border: `1px solid rgba(245,166,35,0.15)`, color: C.textSub }}>
+                            style={{ background: `${C.warning}0f`, border: `1px solid ${C.warning}26`, color: C.textSub }}>
                             {dn}
                           </span>
                         ))}
@@ -1194,8 +1072,8 @@ export function PickingListMaker() {
       {/* ── Toast ── */}
       {toast.show && (
         <div className="fixed bottom-6 right-6 px-5 py-3.5 shadow-2xl flex items-center gap-3 z-[100] border"
-          style={{ backgroundColor: C.bg, borderColor: toast.type === 'success' ? '#22C55E' : C.accent }}>
-          <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: toast.type === 'success' ? '#22C55E' : C.accent }} />
+          style={{ backgroundColor: C.bg, borderColor: toast.type === 'success' ? C.textSub : C.danger }}>
+          <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: toast.type === 'success' ? C.textSub : C.danger }} />
           <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: C.textPrimary }}>{toast.message}</span>
           <button onClick={() => setToast(p => ({ ...p, show: false }))} className="ml-1 p-0.5 transition-colors" style={{ color: C.textSub }}
             onMouseEnter={e => { e.currentTarget.style.backgroundColor = C.surfaceHover }}

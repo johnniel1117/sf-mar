@@ -978,18 +978,16 @@ function ManifestRow({
           <div className="flex flex-wrap gap-3 items-center pt-2">
             <button
               onClick={onView}
-              className="inline-flex items-center gap-1.5 px-4 py-2 border text-[11px] font-bold uppercase tracking-widest transition-all"
-              style={{ border: `1px solid ${C.amber}40`, color: C.amber }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = C.amber + '05'; e.currentTarget.style.borderColor = C.amber }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = C.amber + '40' }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 border text-[11px] font-bold uppercase tracking-widest transition-all hover:bg-gray-100"
+              style={{ border: '1px solid #fff', background: '#fff', color: C.bg }}
             >
               <Eye className="w-3.5 h-3.5" /> View
             </button>
             {!isViewer && (
               <button
                 onClick={onEdit}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest hover:text-white transition-all"
-                style={{ border: `1px solid ${C.border}`, color: C.textPrimary }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest transition-all hover:bg-gray-100"
+                style={{ border: '1px solid #fff', background: '#fff', color: C.bg }}
               >
                 <Edit className="w-3.5 h-3.5" /> Edit
               </button>
@@ -1483,7 +1481,7 @@ export function SavedManifestsTab({
       >
 
         {/* Title + actions */}
-        <div className={`flex transition-[gap] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${isHeaderCompact ? 'flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4' : 'flex-col sm:flex-row justify-between items-start sm:items-end gap-5'}`}>
+        <div className={`flex transition-[gap] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${isHeaderCompact ? 'flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4' : 'flex-col sm:flex-row justify-between items-start sm:items-center gap-5'}`}>
           <div className={`min-w-0 ${isHeaderCompact ? 'flex flex-wrap items-center gap-x-0 gap-y-1' : ''}`}>
             <div
               aria-hidden={isHeaderCompact}
@@ -1521,12 +1519,11 @@ export function SavedManifestsTab({
             <button
               onClick={handleDownloadMonitoring}
               disabled={filteredManifests.length === 0}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest hover:bg-gray-100 transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
                 isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
               }`}
-              style={{ border: `1px solid ${C.border}`, color: C.textPrimary }}
+              style={{ border: '1px solid #fff', background: '#fff', color: C.bg }}
             >
-              <BarChart2 className="w-3.5 h-3.5" style={{ color: C.accent }} />
               Monitoring
             </button>
             <button

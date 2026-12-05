@@ -3,8 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import {
   Download, Calendar, Search, X, ChevronRight,
-  TrendingUp, Package, Loader2, Truck, FileText,
-  Calendar as CalendarIcon, BarChart3, Users,
+  Loader2, Truck, FileText, Users,
 } from 'lucide-react'
 import { getDispatchedQty, type TripManifest } from '@/lib/services/tripManifestService'
 import { createClient } from '@supabase/supabase-js'
@@ -21,11 +20,8 @@ const C = {
   surface:      '#161B22',
   surfaceHover: '#21262D',
   border:       '#30363D',
-  borderHover:  '#8B949E',
   divider:      '#21262D',
   accent:       '#9d7bf8',
-  accentHover:  '#b39eff',
-  accentGlow:   'rgba(157,123,248,0.25)',
   amber:        '#C1F85C',
   warning:      '#F5A623',
   textPrimary:  '#C9D1D9',
@@ -36,7 +32,7 @@ const C = {
   inputBg:      '#0D1117',
   inputBorder:  '#30363D',
   inputText:    '#C9D1D9',
-  inputFocus:   '#9d7bf8',
+  inputFocus:   '#1F6FEB',
   stripeEven:   '#161B22',
   stripeOdd:    '#0D1117',
 }
@@ -561,49 +557,13 @@ function exportAccrualByTruckerOneFile(dayGroups: DayGroup[], monthLabel: string
   XLSX.writeFile(wb, `Accrual-${monthLabel.replace(' ', '-')}-AllTruckers-${dateStr}.xlsx`)
 }
 
-// ── Stat card ─────────────────────────────────────────────────────────────────
-
-function StatCard({ label, value, color, icon: Icon }: { label: string; value: string; color: string; icon?: any }) {
-  return (
-    <div
-      className="px-5 py-4 rounded-lg transition-all duration-200"
-      style={{ background: C.surface, border: `1px solid ${C.border}`, cursor: 'pointer' }}
-      onMouseEnter={e => { e.currentTarget.style.borderColor = C.borderHover; e.currentTarget.style.backgroundColor = C.surfaceHover }}
-      onMouseLeave={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.backgroundColor = C.surface }}
-    >
-      <div className="flex items-start gap-3">
-        {Icon && (
-          <div className="flex-shrink-0 w-8 h-8 rounded-md flex items-center justify-center"
-            style={{ background: color === C.amber ? 'rgba(193,248,92,0.1)' : color === C.warning ? 'rgba(245,166,35,0.1)' : 'rgba(157,123,248,0.1)', border: `1px solid ${C.border}` }}>
-            <Icon className="w-4 h-4" style={{ color }} />
-          </div>
-        )}
-        <div className="flex-1">
-          <p className="text-[10px] uppercase tracking-[0.15em] font-bold" style={{ color: C.textMuted }}>{label}</p>
-          <p className="text-xl font-bold tabular-nums leading-none mt-2" style={{ color }}>{value}</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ── Category pill ─────────────────────────────────────────────────────────────
 
 function CategoryPill({ category }: { category: string }) {
   if (!category) return null
-  const colors: Record<string, { bg: string; text: string }> = {
-    DOMESTIC:    { bg: 'rgba(59,130,246,0.12)',  text: '#60A5FA' },
-    EXPORT:      { bg: 'rgba(63,185,80,0.12)',   text: '#3FB950' },
-    TV:          { bg: 'rgba(59,130,246,0.12)',  text: '#60A5FA' },
-    REF:         { bg: 'rgba(63,185,80,0.12)',   text: '#3FB950' },
-    AC:          { bg: 'rgba(157,123,248,0.12)', text: '#9d7bf8' },
-    WM:          { bg: 'rgba(193,248,92,0.12)',  text: '#C1F85C' },
-  }
-  const key   = category.toUpperCase()
-  const style = colors[key] ?? { bg: 'rgba(139,148,158,0.12)', text: '#8B949E' }
   return (
     <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm"
-      style={{ background: style.bg, color: style.text }}>
+      style={{ background: C.surface, color: C.textSilver, border: `1px solid ${C.border}` }}>
       {category}
     </span>
   )
@@ -611,7 +571,7 @@ function CategoryPill({ category }: { category: string }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
+export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: TripManifest[]; isHeaderCompact: boolean }) {
   const [selectedMonth, setSelectedMonth] = useState<string>(() => {
     const n = new Date()
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`
@@ -719,47 +679,86 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
   const canExport = dayGroups.length > 0 && !loading
 
   return (
-    <div className="rounded-2xl overflow-hidden flex flex-col"
-      style={{ background: C.bg, border: `1px solid ${C.border}` }}>
+    <div className="min-h-full flex flex-col" style={{ background: C.bg }}>
 
       {/* ══ HEADER ══════════════════════════════════════════════════════════════ */}
-      <div className="px-5 sm:px-8 pt-8 pb-7 flex-shrink-0"
-        style={{ borderBottom: `1px solid ${C.border}` }}>
+      <div
+        className={`sticky top-0 z-40 ${
+          isHeaderCompact
+            ? 'grid grid-cols-1 items-center sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'
+            : ''
+        }`}
+        style={{
+          background: C.bg,
+          borderBottom: isHeaderCompact ? `1px solid ${C.divider}` : 'none',
+        }}
+      >
+        <div
+          className={`transition-[padding] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            isHeaderCompact ? 'px-4 sm:px-6 py-2' : 'px-5 sm:px-8 pt-5 sm:pt-6 pb-4'
+          }`}
+          style={{ borderBottom: isHeaderCompact ? 'none' : `1px solid ${C.divider}` }}
+        >
+          <div className={`flex transition-[gap] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            isHeaderCompact
+              ? 'flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4'
+              : 'flex-col sm:flex-row justify-between items-start sm:items-center gap-5'
+          }`}>
+            <h2 className={`whitespace-nowrap font-bold tracking-tight transition-[font-size,line-height] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              isHeaderCompact ? 'text-base sm:text-lg leading-tight' : 'text-[clamp(1.6rem,4vw,2.6rem)] leading-[0.93]'
+            }`} style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
+              {monthLabel}
+            </h2>
 
-        <div className="mb-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg"
-              style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${C.border}` }}>
-              <BarChart3 className="w-5 h-5" style={{ color: C.accent }} />
-            </div>
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: C.textMuted }}>
-                Accrual Report
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1" style={{ color: C.textPrimary }}>
-                {monthLabel}
-              </h2>
+            <div className={`flex gap-2 flex-shrink-0 w-full sm:w-auto ${isHeaderCompact ? 'hidden' : ''}`}>
+              <button
+                onClick={() => exportAccrualExcel(dayGroups, monthLabel)}
+                disabled={!canExport}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 text-[11px] font-bold uppercase tracking-widest whitespace-nowrap transition-opacity hover:opacity-80 disabled:opacity-30 disabled:cursor-not-allowed"
+                style={{ background: C.amber, color: C.bg }}
+                title="Export all truckers — one file, sheets per day"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Export All</span>
+                <span className="sm:hidden">Export</span>
+              </button>
+              <button
+                onClick={() => exportByTrucker(dayGroups, monthLabel)}
+                disabled={!canExport}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 text-[11px] font-bold uppercase tracking-widest whitespace-nowrap transition-colors hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                style={{ background: '#fff', color: C.bg, border: '1px solid #fff' }}
+                title="Export per trucker — one file per trucker, sheets per day"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">By Trucker</span>
+                <span className="sm:hidden">Trucker</span>
+              </button>
+              <button
+                onClick={() => exportAccrualByTruckerOneFile(dayGroups, monthLabel)}
+                disabled={!canExport}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 text-[11px] font-bold uppercase tracking-widest whitespace-nowrap transition-colors hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                style={{ background: '#fff', color: C.bg, border: '1px solid #fff' }}
+                title="One file, one sheet per trucker — rows grouped by truck and date dispatched"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Trucker Sheets</span>
+                <span className="sm:hidden">Sheets</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Stats */}
-        {monthManifests.length > 0 && !loading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-            <StatCard label="Active Days"     value={String(totalDays)}            color={C.accent}               icon={CalendarIcon} />
-            <StatCard label="Total Qty"       value={totalQty.toLocaleString()}     color={C.textPrimary}          icon={Package} />
-            <StatCard label="Total Dispatch"  value={totalDispatch.toLocaleString()} color={hasShortfall ? C.warning : C.textPrimary} icon={Truck} />
-            {totalVol > 0 && (
-              <StatCard label="Total CBM"     value={totalVol.toFixed(2)}           color={C.amber}                icon={TrendingUp} />
-            )}
-          </div>
-        )}
-
-        {/* Controls */}
-        <div className="flex gap-2 flex-wrap items-center"
-          style={{ background: 'rgba(255,255,255,0.02)', padding: '12px 16px', borderRadius: '8px', border: `1px solid ${C.border}` }}>
-
-          {/* Month selector */}
+        <div
+          className={`flex min-w-0 gap-2 transition-[padding,width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            isHeaderCompact
+              ? 'px-4 py-2 sm:col-start-2 sm:row-start-1 sm:px-3'
+              : 'px-4 sm:px-8 py-2'
+          }`}
+          style={{
+            background: C.bg,
+            borderBottom: isHeaderCompact ? 'none' : `1px solid ${C.divider}`,
+          }}
+        >
           <div className="relative flex-shrink-0">
             <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
               style={{ color: C.textMuted }} />
@@ -779,15 +778,14 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
             </select>
           </div>
 
-          {/* Search */}
-          <div className="relative flex-1 min-w-[240px]">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none transition-colors"
               style={{ color: searchFocused ? C.accent : C.textMuted }} />
             <input
               ref={searchInputRef}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search DN, material, sold to, trucker…"
+              placeholder="Search DN, material, trucker…"
               className="w-full h-9 pl-10 pr-9 bg-transparent text-[13px] rounded-md focus:outline-none transition-all"
               style={{ border: `1px solid ${C.border}`, color: C.textSilver }}
               onFocus={e => { setSearchFocused(true); e.currentTarget.style.borderColor = C.inputFocus; e.currentTarget.style.background = C.surface }}
@@ -808,72 +806,6 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
               </kbd>
             )}
           </div>
-
-          {/* Export — full month */}
-          <button
-            onClick={() => exportAccrualExcel(dayGroups, monthLabel)}
-            disabled={!canExport}
-            className="flex items-center gap-2 px-4 h-9 text-[11px] font-bold rounded-md transition-all flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed uppercase tracking-widest"
-            style={{ background: C.accent, color: 'white', border: 'none' }}
-            onMouseEnter={e => { e.currentTarget.style.backgroundColor = C.accentHover; e.currentTarget.style.boxShadow = `0 0 12px ${C.accentGlow}` }}
-            onMouseLeave={e => { e.currentTarget.style.backgroundColor = C.accent;      e.currentTarget.style.boxShadow = 'none' }}
-            title="Export all truckers — one file, sheets per day"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Export</span>
-          </button>
-
-          {/* Export — per trucker */}
-          <button
-            onClick={() => exportByTrucker(dayGroups, monthLabel)}
-            disabled={!canExport}
-            className="flex items-center gap-2 px-4 h-9 text-[11px] font-bold rounded-md transition-all flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed uppercase tracking-widest"
-            style={{
-              background: 'transparent',
-              color: C.textSilver,
-              border: `1px solid ${C.border}`,
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.borderColor = C.accent
-              e.currentTarget.style.color = C.accent
-              e.currentTarget.style.boxShadow = `0 0 12px ${C.accentGlow}`
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.borderColor = C.border
-              e.currentTarget.style.color = C.textSilver
-              e.currentTarget.style.boxShadow = 'none'
-            }}
-            title="Export per trucker — one file per trucker, sheets per day"
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">By Trucker</span>
-          </button>
-
-          {/* Export — one file, one sheet per trucker */}
-          <button
-            onClick={() => exportAccrualByTruckerOneFile(dayGroups, monthLabel)}
-            disabled={!canExport}
-            className="flex items-center gap-2 px-4 h-9 text-[11px] font-bold rounded-md transition-all flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed uppercase tracking-widest"
-            style={{
-              background: 'transparent',
-              color: C.textSilver,
-              border: `1px solid ${C.border}`,
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.borderColor = C.accent
-              e.currentTarget.style.color = C.accent
-              e.currentTarget.style.boxShadow = `0 0 12px ${C.accentGlow}`
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.borderColor = C.border
-              e.currentTarget.style.color = C.textSilver
-              e.currentTarget.style.boxShadow = 'none'
-            }}
-            title="One file, one sheet per trucker — rows grouped by truck and date dispatched"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">1 File / Trucker Sheets</span>
-          </button>
         </div>
       </div>
 
@@ -890,59 +822,37 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
           <span className="hidden sm:block text-center">DNs</span>
           <span className="text-right">Qty</span>
           <span className="text-right">Dispatch</span>
-          <span className="text-right" style={{ color: C.amber }}>CBM</span>
+          <span className="text-right">CBM</span>
           <span />
         </div>
       )}
 
       {/* ══ BODY ════════════════════════════════════════════════════════════════ */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className="flex-1">
 
         {/* Loading */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-28 gap-4">
-            <Loader2 className="w-8 h-8 animate-spin" style={{ color: C.accent }} />
-            <div className="text-center">
-              <p className="text-[14px] font-semibold" style={{ color: C.textPrimary }}>Fetching serial data…</p>
-              <p className="text-[12px] mt-1" style={{ color: C.textMuted }}>Please wait while we load your reports</p>
-            </div>
+          <div className="flex items-center justify-center gap-3 py-20">
+            <Loader2 className="w-5 h-5 animate-spin" style={{ color: C.textMuted }} />
+            <p className="text-sm" style={{ color: C.textSilver }}>Loading report…</p>
           </div>
         )}
 
         {/* Empty month */}
         {!loading && monthManifests.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-28 gap-4 text-center px-8">
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-2"
-              style={{ background: 'rgba(255,255,255,0.04)', border: `2px solid ${C.border}` }}>
-              <TrendingUp className="w-8 h-8" style={{ color: C.accent }} />
-            </div>
-            <div>
-              <p className="text-lg font-bold" style={{ color: C.textPrimary }}>No manifests for {monthLabel}</p>
-              <p className="text-[13px] mt-1 max-w-xs" style={{ color: C.textMuted }}>
-                Dispatch manifests will appear here once you create and complete your first trip manifest.
-              </p>
-            </div>
+          <div className="flex items-center justify-center py-20 text-center px-8">
+            <p className="text-sm font-medium" style={{ color: C.textSilver }}>No dispatch data for {monthLabel}</p>
           </div>
         )}
 
         {/* No search results */}
         {!loading && monthManifests.length > 0 && dayGroups.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-28 gap-4 text-center px-8">
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-2"
-              style={{ background: 'rgba(255,255,255,0.04)', border: `2px solid ${C.border}` }}>
-              <Search className="w-8 h-8" style={{ color: C.textSub }} />
-            </div>
-            <div>
-              <p className="text-lg font-bold" style={{ color: C.textPrimary }}>No results found</p>
-              <p className="text-[13px] mt-1 max-w-xs" style={{ color: C.textMuted }}>
-                No manifests match your search for "{search}"
-              </p>
-            </div>
+          <div className="flex flex-col items-center justify-center py-20 gap-3 text-center px-8">
+            <p className="text-sm font-medium" style={{ color: C.textSilver }}>No matching dispatch data</p>
             <button onClick={() => setSearch('')}
-              className="px-4 py-2 rounded-md text-[12px] font-semibold mt-2 transition-all"
-              style={{ background: 'rgba(157,123,248,0.1)', color: C.accent, border: `1px solid rgba(157,123,248,0.2)` }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(157,123,248,0.15)' }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(157,123,248,0.1)'  }}>
+              className="px-4 py-2 text-[12px] font-semibold mt-2 transition-all hover:bg-gray-100"
+              style={{ background: '#fff', color: C.bg, border: '1px solid #fff' }}
+            >
               Clear search
             </button>
           </div>
@@ -958,17 +868,17 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
 
           return (
             <div key={day.date}
-              className="transition-all duration-200 mx-4 my-2 rounded-lg overflow-hidden"
+              className="border-b transition-colors duration-150"
               style={{
-                border:     `1px solid ${isOpen ? C.accent : C.border}`,
-                background: isOpen ? 'rgba(157,123,248,0.04)' : 'transparent',
+                borderColor: C.divider,
+                background: isOpen ? C.surfaceHover : 'transparent',
               }}>
 
               {/* Summary row */}
               <button
                 className="w-full text-left transition-all duration-150"
-                style={{ background: isOpen ? 'rgba(255,255,255,0.02)' : 'transparent' }}
-                onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }}
+                style={{ background: isOpen ? C.surfaceHover : 'transparent' }}
+                onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background = C.surfaceHover }}
                 onMouseLeave={e => { if (!isOpen) e.currentTarget.style.background = 'transparent' }}
                 onClick={() => setExpandedDay(isOpen ? null : day.date)}
               >
@@ -979,18 +889,15 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                     <p className="text-[15px] font-bold" style={{ color: C.textPrimary }}>{day.label}</p>
                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                       {day.subGroups.map((sg, i) => (
-                        <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide"
-                          style={{ background: 'rgba(255,255,255,0.04)', color: C.textSilver, border: `1px solid ${C.border}` }}>
-                          <Truck className="w-3 h-3 flex-shrink-0" />
-                          <span className="font-mono">{sg.plateNo || sg.trucker || 'N/A'}</span>
+                        <span key={i} className="text-[11px] font-mono" style={{ color: C.textMuted }}>
+                          {sg.plateNo || sg.trucker || 'N/A'}
                         </span>
                       ))}
                     </div>
                   </div>
 
                   <div className="hidden sm:block text-center">
-                    <span className="inline-flex items-center justify-center text-[12px] font-bold px-2.5 py-1 rounded-md"
-                      style={{ background: 'rgba(255,255,255,0.04)', color: 'white', border: `1px solid ${C.border}` }}>
+                    <span className="text-[12px] tabular-nums" style={{ color: C.textSilver }}>
                       {uniqueDNs}
                     </span>
                   </div>
@@ -1005,12 +912,12 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                   </p>
 
                   <p className="text-right text-[14px] font-bold tabular-nums"
-                    style={{ color: dayVol > 0 ? C.amber : C.textGhost }}>
+                    style={{ color: dayVol > 0 ? C.textSilver : C.textGhost }}>
                     {dayVol > 0 ? dayVol.toFixed(2) : '—'}
                   </p>
 
-                  <ChevronRight className={`w-5 h-5 ml-auto transition-all duration-300 ${isOpen ? 'rotate-90' : ''}`}
-                    style={{ color: isOpen ? C.accent : C.textGhost }} />
+                  <ChevronRight className={`w-5 h-5 ml-auto transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
+                    style={{ color: C.textMuted }} />
                 </div>
               </button>
 
@@ -1023,12 +930,11 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                       style={si > 0 ? { borderColor: C.border } : {}}>
 
                       {/* Truck header */}
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg flex-1"
-                          style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${C.border}` }}>
-                          <Truck className="w-4 h-4 flex-shrink-0" style={{ color: C.accent }} />
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <Truck className="w-4 h-4 flex-shrink-0" style={{ color: C.textMuted }} />
                           <div className="min-w-0">
-                            <span className="text-[12px] font-bold block" style={{ color: C.textPrimary }}>
+                            <span className="text-[13px] font-semibold block" style={{ color: C.textPrimary }}>
                               {sub.trucker || 'Unknown Trucker'}
                             </span>
                             {(sub.plateNo || sub.manifestNo) && (
@@ -1039,14 +945,13 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                             )}
                           </div>
                         </div>
-                        <span className="text-[12px] font-bold px-3 py-1.5 rounded-lg flex-shrink-0 uppercase tracking-wide"
-                          style={{ background: 'rgba(255,255,255,0.04)', color: C.textSilver, border: `1px solid ${C.border}` }}>
+                        <span className="text-xs flex-shrink-0" style={{ color: C.textMuted }}>
                           {sub.rows.length} {sub.rows.length !== 1 ? 'items' : 'item'}
                         </span>
                       </div>
 
                       {/* Detail table */}
-                      <div className="overflow-x-auto rounded-lg" style={{ border: `1px solid ${C.border}` }}>
+                      <div className="overflow-x-auto" style={{ borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}` }}>
 
                         {/* Table header */}
                         <div className="grid px-4 py-3 text-[10px] font-bold uppercase tracking-wider"
@@ -1058,7 +963,7 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                             color: C.textMuted,
                           }}>
                           {colHeaders.map(h => (
-                            <span key={h} style={{ color: h === 'CBM' ? C.amber : C.textMuted }}>{h}</span>
+                            <span key={h} style={{ color: C.textMuted }}>{h}</span>
                           ))}
                         </div>
 
@@ -1076,7 +981,7 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                             onMouseLeave={e => { e.currentTarget.style.background = idx % 2 === 0 ? C.stripeEven : C.stripeOdd }}
                           >
                             <span className="text-[12px] font-bold font-mono truncate"
-                              style={{ color: C.accent }}>{r.orderNo.replace(/^0+/, '')}</span>
+                              style={{ color: C.textSilver }}>{r.orderNo.replace(/^0+/, '')}</span>
 
                             {hasSerials && <>
                               <span className="text-[12px] font-mono truncate"
@@ -1117,7 +1022,7 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                               {r.dispatchQty}
                             </span>
                             <span className="text-[12px] tabular-nums font-medium"
-                              style={{ color: r.totalVolume > 0 ? C.amber : C.textGhost }}>
+                              style={{ color: r.totalVolume > 0 ? C.textSilver : C.textGhost }}>
                               {r.totalVolume > 0 ? r.totalVolume.toFixed(3) : '—'}
                             </span>
                           </div>
@@ -1132,7 +1037,7 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                             borderTop: `1px solid ${C.border}`,
                           }}>
                           <span className="text-[11px] font-bold uppercase tracking-wider"
-                            style={{ color: C.accent }}>Subtotal</span>
+                            style={{ color: C.textMuted }}>Subtotal</span>
                           {hasSerials && <span />}
                           {hasSerials && <span />}
                           {hasSerials && <span />}
@@ -1147,7 +1052,7 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                             {sub.totalDispatch.toLocaleString()}
                           </span>
                           <span className="text-[12px] font-bold tabular-nums"
-                            style={{ color: sub.totalVol > 0 ? C.amber : C.textGhost }}>
+                            style={{ color: sub.totalVol > 0 ? C.textSilver : C.textGhost }}>
                             {sub.totalVol > 0 ? sub.totalVol.toFixed(3) : '—'}
                           </span>
                         </div>
@@ -1174,9 +1079,9 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
                       </div>
                       {dayVol > 0 && (
                         <div className="flex flex-col items-end gap-0.5">
-                          <span className="text-[11px] uppercase tracking-wider font-bold" style={{ color: C.amber }}>Day CBM</span>
+                          <span className="text-[11px] uppercase tracking-wider font-bold" style={{ color: C.textMuted }}>Day CBM</span>
                           <span className="text-[16px] font-bold tabular-nums"
-                            style={{ color: C.amber }}>{dayVol.toFixed(2)}</span>
+                            style={{ color: C.textPrimary }}>{dayVol.toFixed(2)}</span>
                         </div>
                       )}
                     </div>
@@ -1190,37 +1095,15 @@ export function AccrualReportTab({ manifests }: { manifests: TripManifest[] }) {
 
       {/* ══ FOOTER ══════════════════════════════════════════════════════════════ */}
       {dayGroups.length > 0 && !loading && (
-        <div className="flex-shrink-0 px-5 sm:px-8 py-3.5 flex items-center justify-between gap-3 flex-wrap"
-          style={{ borderTop: `1px solid ${C.border}`, background: C.surface }}>
-
-          <p className="text-[11px] font-medium" style={{ color: C.textMuted }}>
-            {monthLabel} · <span style={{ color: C.textSub }}>{totalDays} dispatch day{totalDays !== 1 ? 's' : ''}</span>
+        <div className="flex-shrink-0 px-5 sm:px-8 py-3 flex items-center justify-between gap-3 flex-wrap"
+          style={{ borderTop: `1px solid ${C.divider}` }}>
+          <p className="text-[12px]" style={{ color: C.textMuted }}>
+            {monthLabel} · {totalDays} day{totalDays !== 1 ? 's' : ''}
           </p>
-
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5">
-              <Package className="w-3.5 h-3.5" style={{ color: C.textMuted }} />
-              <span className="text-[12px] font-semibold tabular-nums" style={{ color: C.textPrimary }}>
-                {totalQty.toLocaleString()}
-                <span className="text-[10px] font-normal ml-1" style={{ color: C.textMuted }}>pcs</span>
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Truck className="w-3.5 h-3.5" style={{ color: hasShortfall ? C.warning : C.textMuted }} />
-              <span className="text-[12px] font-semibold tabular-nums" style={{ color: hasShortfall ? C.warning : C.textPrimary }}>
-                {totalDispatch.toLocaleString()}
-                <span className="text-[10px] font-normal ml-1" style={{ color: C.textMuted }}>dispatched</span>
-              </span>
-            </div>
-            {totalVol > 0 && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: C.textMuted }}>CBM</span>
-                <span className="text-[12px] font-semibold tabular-nums" style={{ color: C.amber }}>
-                  {totalVol.toFixed(2)}
-                </span>
-              </div>
-            )}
-          </div>
+          <p className="text-[12px] tabular-nums" style={{ color: C.textSilver }}>
+            {totalQty.toLocaleString()} pcs · <span style={{ color: hasShortfall ? C.warning : C.textSilver }}>{totalDispatch.toLocaleString()} dispatched</span>
+            {totalVol > 0 && ` · ${totalVol.toFixed(2)} CBM`}
+          </p>
         </div>
       )}
     </div>

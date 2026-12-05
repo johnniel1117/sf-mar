@@ -4,8 +4,8 @@ import { useState, useCallback, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import {
   Home, CheckCircle2, Search, Printer, AlertCircle,
-  X, ChevronRight, FileSpreadsheet, Download, Layers,
-  Hash, Package, Database, Loader2,
+  X, ChevronRight, FileSpreadsheet, Download,
+  Hash, Loader2,
 } from 'lucide-react'
 import Link from 'next/link'
 import JsBarcode from 'jsbarcode'
@@ -26,11 +26,10 @@ const C = {
   borderHover:  '#8B949E',
   divider:      '#21262D',
 
-  accent:       '#9d7bf8',
-  accentHover:  '#b39eff',
-  accentGlow:   'rgba(157,123,248,0.25)',
-
   amber:        '#C1F85C',
+  warning:      '#F5A623',
+  danger:       '#F85149',
+  white:        '#FFFFFF',
 
   textPrimary:  '#C9D1D9',
   textSilver:   '#B1BAC4',
@@ -439,37 +438,27 @@ function DropZone({ onFile, loaded, fileName }: DropZoneProps) {
       onClick={() => inputRef.current?.click()}
       className="relative cursor-pointer transition-all duration-200"
       style={{
-        border:     `1px solid ${loaded ? 'rgba(34,197,94,0.4)' : dragging ? C.accent : C.border}`,
-        background: loaded ? 'rgba(34,197,94,0.04)' : dragging ? `${C.accent}10` : C.surface,
+        border:     `1px solid ${loaded ? C.borderHover : dragging ? C.inputFocus : C.border}`,
+        background: dragging ? `${C.inputFocus}10` : C.surface,
         padding: '20px 18px',
       }}
     >
       <input ref={inputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }}
         onChange={e => { if (e.target.files?.[0]) onFile(e.target.files[0]) }} />
 
-      <div className="flex items-center gap-2 mb-3">
-        <span className="w-5 h-5 flex items-center justify-center text-[10px] font-bold"
-          style={{ background: loaded ? 'rgba(0, 100, 37, 0.1)' : 'rgba(157,123,248,0.1)', border: `1px solid ${loaded ? 'rgba(34,197,94,0.3)' : 'rgba(157,123,248,0.2)'}`, color: loaded ? '#22c55e' : C.accent }}>
-          {loaded ? '✓' : '1'}
-        </span>
-        <span className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: C.textMuted }}>
-          {loaded ? 'Loaded' : 'Required'}
-        </span>
-      </div>
-
       <div className="flex items-start gap-3">
         <div className="w-8 h-8 flex items-center justify-center flex-shrink-0 mt-0.5"
-          style={{ background: loaded ? 'rgba(34,197,94,0.1)' : 'rgba(255,255,255,0.04)', border: `1px solid ${loaded ? 'rgba(34,197,94,0.25)' : C.border}` }}>
+          style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${C.border}` }}>
           {loaded
-            ? <CheckCircle2 className="w-4 h-4" style={{ color: '#22c55e' }} />
+            ? <CheckCircle2 className="w-4 h-4" style={{ color: C.textSilver }} />
             : <FileSpreadsheet className="w-4 h-4" style={{ color: C.textGhost }} />}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate leading-snug" style={{ color: loaded ? '#86efac' : C.textSilver }}>
-            {loaded ? fileName : 'Serial List Excel File'}
+          <p className="text-sm font-semibold truncate leading-snug" style={{ color: loaded ? C.textPrimary : C.textSilver }}>
+            {loaded ? fileName : 'Choose an Excel file'}
           </p>
           <p className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>
-            {loaded ? 'Click to replace' : 'Upload the full barcode / serial Excel (.xlsx)'}
+            {loaded ? 'Click to replace' : 'XLS or XLSX'}
           </p>
         </div>
       </div>
@@ -492,6 +481,7 @@ export function SerialListPrinter() {
   const [processed,    setProcessed]    = useState(false)
   const [expandedDN,   setExpandedDN]   = useState<string | null>(null)
   const [search,       setSearch]       = useState('')
+  const [isHeaderCompact, setIsHeaderCompact] = useState(false)
 
   // Retrieve-from-saved-records state
   const [retrieveInput,  setRetrieveInput]  = useState('')
@@ -677,128 +667,82 @@ export function SerialListPrinter() {
     <div className="h-screen flex flex-col overflow-hidden" style={{ backgroundColor: C.bg }}>
 
       {/* ── Nav ── */}
-      <nav className="relative flex-shrink-0 h-[73px] z-[60] flex items-center px-5 sm:px-8 gap-3 sm:gap-4"
+      <nav className="relative flex-shrink-0 h-16 z-[60] flex items-center px-4 sm:px-6 gap-3 sm:gap-4"
         style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}>
-        <Link href="/" className="p-2 rounded-full transition-colors flex-shrink-0" style={{ color: C.textSub }}
-          onMouseEnter={e => { e.currentTarget.style.backgroundColor = C.surfaceHover }}
-          onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }} title="Home">
-          <Home className="w-4 h-4 transition-colors" />
+        <Link href="/" className="p-2 rounded-full transition-colors flex-shrink-0 hover:bg-[#21262D]" style={{ color: C.textSub }} title="Home">
+          <Home className="w-4 h-4" />
         </Link>
         <div className="w-px h-4 flex-shrink-0 hidden sm:block" style={{ backgroundColor: C.divider }} />
         <div className="flex items-center gap-3 flex-shrink-0">
-          <img src="/sf-light.png" alt="SF Express" className="h-5 sm:h-6 w-auto" />
+          <img src="/sf-light.png" alt="SF Express" className="h-5 w-auto" />
           <div className="w-px h-4 hidden sm:block" style={{ backgroundColor: C.divider }} />
-          <p className="text-[10px] uppercase tracking-[0.2em] font-bold hidden sm:block" style={{ color: C.textSub }}>
+          <p className="text-xs font-semibold hidden sm:block" style={{ color: C.textSub }}>
             Serial List Printer
           </p>
         </div>
         <div className="flex-1" />
-        <div className="flex items-center gap-2 sm:gap-3">
-          {processed && matchedDNs.length > 0 && (
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 flex-shrink-0"
-              style={{ border: `1px solid rgba(245,166,35,0.3)`, background: 'rgba(245,166,35,0.05)' }}>
-              <Package className="w-3.5 h-3.5" style={{ color: C.amber }} />
-              <span className="text-[10px] uppercase tracking-[0.15em] font-bold" style={{ color: C.amber }}>Total Qty</span>
-              <span className="text-[11px] tabular-nums" style={{ color: C.textPrimary }}>{totalQty}</span>
-            </div>
-          )}
-          {processed && matchedDNs.length > 0 && (
-            <>
-              <button
-                onClick={() => exportExcel(matchedDNs)}
-                className="flex items-center gap-1.5 px-3 py-1.5 border text-[10px] font-bold uppercase tracking-widest transition-all duration-150"
-                style={{ borderColor: C.border, color: C.textSub }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = C.borderHover; e.currentTarget.style.color = C.textPrimary }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.textSub }}
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Excel</span>
-              </button>
-              <button
-                onClick={() => printSerialLists(matchedDNs, customQuantities)}
-                className="flex items-center gap-1.5 px-3 py-1.5 border text-[10px] font-bold uppercase tracking-widest transition-all duration-150"
-                style={{ borderColor: C.accent, color: C.accent, background: `${C.accent}08` }}
-                onMouseEnter={e => { e.currentTarget.style.background = `${C.accent}18` }}
-                onMouseLeave={e => { e.currentTarget.style.background = `${C.accent}08` }}
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Print All ({matchedDNs.length})</span>
-                <span className="sm:hidden">Print</span>
-              </button>
-            </>
-          )}
-        </div>
       </nav>
 
-      {/* ── Body ── */}
-      <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="p-5 sm:p-8 lg:p-10">
-
-          <div className="overflow-hidden rounded-2xl" style={{ background: C.bg, border: `1px solid ${C.border}` }}>
+      <div className="flex-1 min-h-0 p-4 sm:p-6">
+        <div className="border rounded-2xl overflow-hidden flex flex-col h-full" style={{ background: C.bg, borderColor: C.divider }}>
+          <div
+            className="flex-1 min-h-0 overflow-y-auto"
+            onScroll={event => {
+              const container = event.currentTarget
+              if (container.scrollHeight <= container.clientHeight + 1) {
+                setIsHeaderCompact(false)
+                return
+              }
+              setIsHeaderCompact(compact => compact ? container.scrollTop > 1 : container.scrollTop > 80)
+            }}
+          >
 
             {/* Header */}
-            <div className="px-5 sm:px-8 pt-8 pb-7" style={{ borderBottom: `1px solid ${C.border}` }}>
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-5 mb-7">
-                <div>
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
-                      <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.accent }} />
-                    </span>
-                    <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold" >
-                      Serial List Printer
-                    </p>
-                  </div>
-                  <h2 className="text-[clamp(1.6rem,4vw,2.6rem)] font-bold leading-[0.93] tracking-tight" style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
+            <div
+              className={`sticky top-0 z-40 transition-[padding] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                isHeaderCompact ? 'px-4 sm:px-6 py-2' : 'px-5 sm:px-8 py-4'
+              }`}
+              style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className={`font-bold tracking-tight transition-[font-size,line-height] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    isHeaderCompact ? 'text-base sm:text-lg leading-tight' : 'text-[clamp(1.6rem,4vw,2.6rem)] leading-[0.93]'
+                  }`} style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
                     Print by DN Number
                   </h2>
-                  <p className="text-[12px] mt-2" style={{ color: C.textSilver }}>SF Express · Cebu Warehouse</p>
+                  {processed && (
+                    <p className={`text-xs mt-1 transition-opacity duration-150 ${isHeaderCompact ? 'opacity-0' : 'opacity-100'}`} style={{ color: C.textMuted }}>
+                      {matchedDNs.length} matched · {totalQty} total qty{unmatchedDNs.length > 0 ? ` · ${unmatchedDNs.length} not found` : ''}
+                    </p>
+                  )}
                 </div>
-                {processed && (
-                  <div className="hidden sm:flex items-center gap-6">
-                    <div className="text-right">
-                      <p className="text-[10px] uppercase tracking-widest font-bold mb-1" style={{ color: C.textMuted }}>Matched</p>
-                      <p className="text-3xl font-black tabular-nums leading-none" style={{ color: '#22c55e' }}>{matchedDNs.length}</p>
-                    </div>
-                    {unmatchedDNs.length > 0 && (
-                      <>
-                        <div className="w-px h-10" style={{ background: C.divider }} />
-                        <div className="text-right">
-                          <p className="text-[10px] uppercase tracking-widest font-bold mb-1" style={{ color: C.textMuted }}>Not Found</p>
-                          <p className="text-3xl font-black tabular-nums leading-none" style={{ color: C.textGhost }}>{unmatchedDNs.length}</p>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Steps */}
-              <div className="flex items-center justify-center gap-0">
-                {[
-                  { n: 1, short: 'Upload Excel', done: !!fileName },
-                  { n: 2, short: 'Enter DNs',    done: !!dnInput.trim() },
-                  { n: 3, short: 'Print',        done: processed },
-                ].map((step, i) => {
-                  const isActive = (step.n === 1 && !fileName) || (step.n === 2 && !!fileName && !dnInput.trim()) || (step.n === 3 && !!fileName && !!dnInput.trim() && !processed)
-                  return (
-                    <div key={step.n} className="flex items-center">
-                      <div className="flex items-center gap-1.5 sm:gap-2.5">
-                        <div className="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center flex-shrink-0 transition-all duration-300"
-                          style={{ background: step.done ? 'rgba(34,197,94,0.1)' : isActive ? C.accent : 'transparent', border: step.done ? '1px solid rgba(34,197,94,0.3)' : isActive ? 'none' : `1px solid ${C.border}`, color: step.done ? '#22c55e' : isActive ? '#fff' : C.textGhost }}>
-                          {step.done ? <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" /> : <span className="text-[11px] font-bold">{step.n}</span>}
-                        </div>
-                        <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-bold transition-colors"
-                          style={{ color: step.done ? '#22c55e' : isActive ? C.textPrimary : C.textMuted }}>{step.short}</p>
-                      </div>
-                      {i < 2 && (
-                        <div className="w-12 sm:w-20 mx-2 sm:mx-4">
-                          <div className="h-px transition-all duration-500" style={{ background: step.done ? 'rgba(34,197,94,0.35)' : C.divider }} />
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
+                <div className="flex gap-2 flex-shrink-0 w-full sm:w-auto">
+                  {processed && matchedDNs.length > 0 && (
+                    <>
+                      <button
+                        onClick={() => exportExcel(matchedDNs)}
+                        className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest transition-colors hover:bg-gray-100 ${
+                          isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
+                        }`}
+                        style={{ border: `1px solid ${C.white}`, background: C.white, color: C.bg }}
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Excel
+                      </button>
+                      <button
+                        onClick={() => printSerialLists(matchedDNs, customQuantities)}
+                        className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest transition-opacity hover:opacity-80 ${
+                          isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
+                        }`}
+                        style={{ background: C.amber, color: C.bg }}
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        Print All
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -806,17 +750,11 @@ export function SerialListPrinter() {
             <div className="p-5 sm:p-8 space-y-6">
 
               {/* Retrieve Saved Records */}
-              <div className="p-4 sm:p-5" >
-                <div className="flex items-center gap-2 mb-1">
-                  <Database className="w-4 h-4" style={{ color: C.accent }} />
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: C.textPrimary }}>
-                    Retrieve Saved Records
-                  </p>
-                </div>
-                <p className="text-[11px] mb-3" style={{ color: C.textMuted }}>
-                  Already processed this DN before? Search it here to pull the saved data — no need to re-upload the Excel file.
+              <div>
+                <p className="text-sm font-semibold" style={{ color: C.textPrimary }}>
+                  Retrieve saved records
                 </p>
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex flex-col sm:flex-row gap-2 mt-3">
                   <div className="relative flex-1">
                     <Hash className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: C.textGhost }} />
                     <input
@@ -841,19 +779,8 @@ export function SerialListPrinter() {
                   <button
                     onClick={handleRetrieveSaved}
                     disabled={!canRetrieve}
-                    className="inline-flex items-center justify-center gap-2 px-5 h-10 font-bold text-xs uppercase tracking-widest transition-all duration-150 flex-shrink-0"
-                    style={{
-                      background: canRetrieve ? '#22c55e' : C.textGhost,
-                      color: '#fff',
-                      cursor: canRetrieve ? 'pointer' : 'not-allowed',
-                      opacity: canRetrieve ? 1 : 0.5,
-                    }}
-                    onMouseEnter={e => {
-                      if (canRetrieve) (e.currentTarget as HTMLButtonElement).style.background = '#16a34a'
-                    }}
-                    onMouseLeave={e => {
-                      if (canRetrieve) (e.currentTarget as HTMLButtonElement).style.background = '#22c55e'
-                    }}
+                    className="inline-flex items-center justify-center gap-2 px-5 h-10 font-semibold text-sm transition-opacity flex-shrink-0 hover:opacity-80 disabled:opacity-30 disabled:cursor-not-allowed"
+                    style={{ background: C.amber, color: C.bg }}
                   >
                     {isRetrieving
                       ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -863,27 +790,13 @@ export function SerialListPrinter() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="flex-1 h-px" style={{ background: C.divider }} />
-                <span className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color: C.textGhost }}>Or upload a new file</span>
-                <div className="flex-1 h-px" style={{ background: C.divider }} />
-              </div>
-
               {/* Step 1: Upload */}
-              <div className="space-y-3">
-                <p className="text-[10px] uppercase tracking-[0.25em] font-bold" style={{ color: C.textMuted }}>Step 1 — Upload File</p>
+              <div className="space-y-3 border-t pt-5" style={{ borderColor: C.divider }}>
+                <p className="text-sm font-semibold" style={{ color: C.textPrimary }}>Upload Excel file</p>
                 <DropZone onFile={handleFile} loaded={!!fileName} fileName={fileName} />
                 {fileName && (
-                  <div className="flex items-center justify-between px-3 py-2" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
-                    <div className="flex items-center gap-2">
-                      <Layers className="w-3.5 h-3.5" style={{ color: C.textGhost }} />
-                      <span className="text-[11px]" style={{ color: C.textSub }}>
-                        <span style={{ color: C.accent }}>{availableDNs.length}</span> DNs found in file
-                      </span>
-                    </div>
-                    <span className="text-[11px]" style={{ color: C.textSub }}>
-                      <span style={{ color: C.textPrimary }}>{allRows.length}</span> rows total
-                    </span>
+                  <div className="text-xs" style={{ color: C.textMuted }}>
+                    {availableDNs.length} DNs · {allRows.length} rows
                   </div>
                 )}
               </div>
@@ -891,7 +804,7 @@ export function SerialListPrinter() {
               {/* Step 2: DN Input */}
               <div className="space-y-3" style={{ borderTop: `1px solid ${C.border}`, paddingTop: '24px' }}>
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] uppercase tracking-[0.25em] font-bold" style={{ color: C.textMuted }}>Step 2 — Enter DN Numbers</p>
+                  <p className="text-sm font-semibold" style={{ color: C.textPrimary }}>Enter DN numbers</p>
                   <span className="text-[10px]" style={{ color: C.textGhost }}>
                     Separate by newline, comma, or semicolon
                   </span>
@@ -923,62 +836,55 @@ export function SerialListPrinter() {
                   )}
                 </div>
                 {dnInput.trim() && (
-                  <div className="flex items-center gap-2 px-3 py-2" style={{ background: C.surface, border: `1px solid ${C.border}` }}>
-                    <Hash className="w-3.5 h-3.5" style={{ color: C.textGhost }} />
-                    <span className="text-[11px]" style={{ color: C.textSub }}>
-                      <span style={{ color: C.textPrimary }}>{parseDNList(dnInput).length}</span> DN numbers entered
-                    </span>
+                  <div className="text-xs" style={{ color: C.textMuted }}>
+                    {parseDNList(dnInput).length} DN numbers entered
                   </div>
                 )}
               </div>
 
               {/* Match button */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2 pb-1"
+              <div className="flex justify-end pt-4"
                 style={{ borderTop: `1px solid ${C.border}` }}>
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.25em] font-bold mb-1" style={{ color: C.textMuted }}>Step 3 — Match &amp; Print</p>
-                  <p className="text-[12px]" style={{ color: C.textGhost }}>Find serial rows for the entered DN numbers</p>
-                </div>
                 <button onClick={handleMatch} disabled={!canMatch}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 font-bold text-xs uppercase tracking-widest transition-all duration-150 flex-shrink-0"
-                  style={{ background: canMatch ? C.accent : C.textGhost, color: '#fff', cursor: canMatch ? 'pointer' : 'not-allowed', boxShadow: canMatch ? `0 8px 24px ${C.accentGlow}` : 'none', opacity: canMatch ? 1 : 0.5 }}>
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 font-semibold text-sm transition-opacity flex-shrink-0 hover:opacity-80 disabled:opacity-30 disabled:cursor-not-allowed"
+                  style={{ background: C.amber, color: C.bg }}>
                   <Search className="w-3.5 h-3.5" />
                   Match DNs
                 </button>
               </div>
-
               {/* Results */}
               {processed && (
-                <div className="space-y-4" style={{ borderTop: `1px solid ${C.border}`, paddingTop: '24px' }}>
-
-                  {/* Search + actions */}
-                  <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-                    <div className="relative flex-1">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: C.textSilver }} />
-                      <input value={search} onChange={e => setSearch(e.target.value)}
-                        placeholder="Search DN, Ship To…"
-                        className="w-full h-9 pl-9 pr-8 bg-transparent text-[13px] focus:outline-none transition-colors"
-                        style={{ border: `1px solid ${C.border}`, color: C.inputText }}
-                        onFocus={e => (e.currentTarget.style.borderColor = C.inputFocus)}
-                        onBlur={e  => (e.currentTarget.style.borderColor = C.border)} />
-                      {search && (
-                        <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors" style={{ color: C.textSilver }}>
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+                <div
+                  className="space-y-4"
+                  style={{ borderTop: `1px solid ${C.border}`, paddingTop: '24px' }}
+                >
+                    <div className="sticky top-0 z-30" style={{ background: C.bg }}>
+                      <div className="flex items-center py-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: C.textSilver }} />
+                          <input value={search} onChange={e => setSearch(e.target.value)}
+                            placeholder="Search DN, Ship To…"
+                            className="w-full h-9 pl-9 pr-8 bg-transparent text-[13px] focus:outline-none transition-colors"
+                            style={{ border: `1px solid ${C.border}`, color: C.inputText }}
+                            onFocus={e => (e.currentTarget.style.borderColor = C.inputFocus)}
+                            onBlur={e  => (e.currentTarget.style.borderColor = C.border)} />
+                          {search && (
+                            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors" style={{ color: C.textSilver }}>
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {filtered.length > 0 && (
+                        <div className="flex items-center gap-3 sm:gap-5 px-4 py-3 text-[10px] font-bold uppercase tracking-widest"
+                          style={{ borderBottom: `1px solid ${C.divider}`, color: C.textSilver }}>
+                          <span className="flex-1">Ship To</span>
+                          <span className="hidden sm:block w-36 flex-shrink-0">DN No.</span>
+                          <span className="w-12 text-center flex-shrink-0">Rows</span>
+                          <span className="w-16 flex-shrink-0" />
+                        </div>
                       )}
                     </div>
-                  </div>
-
-                  {/* Column headers */}
-                  {filtered.length > 0 && (
-                    <div className="flex items-center gap-3 sm:gap-5 px-4 py-3 text-[10px] font-bold uppercase tracking-widest"
-                      style={{ borderBottom: `1px solid ${C.divider}`, color: C.textSilver }}>
-                      <span className="flex-1">Ship To</span>
-                      <span className="hidden sm:block w-36 flex-shrink-0">DN No.</span>
-                      <span className="w-12 text-center flex-shrink-0">Rows</span>
-                      <span className="w-16 flex-shrink-0" />
-                    </div>
-                  )}
 
                   {/* DN rows */}
                   <div>
@@ -1006,13 +912,13 @@ export function SerialListPrinter() {
                           <div className="flex items-center gap-3 sm:gap-5 px-4 py-5 cursor-pointer select-none"
                             onClick={() => setExpandedDN(isExpanded ? null : group.dnNo)}>
                             <div className="flex-1 min-w-0">
-                              <p className="text-[15px] font-semibold truncate leading-snug group-hover:text-white transition-colors" style={{ color: C.textPrimary }}>
+                              <p className="text-[15px] font-semibold truncate leading-snug transition-colors" style={{ color: C.textPrimary }}>
                                 {group.shipToName || '—'}
                               </p>
                               <p className="text-[12px] mt-0.5 sm:hidden" style={{ color: C.textSilver }}>{group.dnNo}</p>
                             </div>
                             <span className="hidden sm:block text-[11px] font-bold tabular-nums w-36 flex-shrink-0 font-mono" style={{ color: C.textSilver }}>{group.dnNo}</span>
-                            <span className="w-12 text-center text-2xl font-bold group-hover:text-white transition-colors tabular-nums flex-shrink-0" style={{ color: C.textPrimary }}>{rows.length}</span>
+                            <span className="w-12 text-center text-2xl font-bold transition-colors tabular-nums flex-shrink-0" style={{ color: C.textPrimary }}>{rows.length}</span>
                             {rows.some(isBracketMaterial) && (
                               <label className="flex items-center gap-2 flex-shrink-0" title="Bracket detected: enter the actual quantity represented by the serial number">
                                 <span className="text-[9px] uppercase tracking-widest font-bold" style={{ color: C.amber }}>Bracket detected</span>
@@ -1043,7 +949,7 @@ export function SerialListPrinter() {
                                 <Printer className="w-3.5 h-3.5" />
                               </button>
                               <ChevronRight className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
-                                style={{ color: isExpanded ? C.accent : C.textGhost }} />
+                                style={{ color: isExpanded ? C.amber : C.textGhost }} />
                             </div>
                           </div>
 
@@ -1067,24 +973,20 @@ export function SerialListPrinter() {
                                     <span className="text-[11px]" style={{ color: C.textGhost }}>{i + 1}</span>
                                     <span className="text-[11px] font-mono" style={{ color: C.textMuted }}>{r.materialCode}</span>
                                     <span className="text-[13px] truncate" style={{ color: C.textPrimary }}>{r.materialDesc || '—'}</span>
-                                    <span className="text-[11px] font-mono font-bold" style={{ color: C.accent }}>{r.barcode || '—'}</span>
+                                    <span className="text-[11px] font-mono font-bold" style={{ color: C.amber }}>{r.barcode || '—'}</span>
                                     <span className="text-[11px]" style={{ color: C.textSub }}>{r.location || r.binCode || '—'}</span>
                                   </div>
                                 ))}
                               </div>
                               <div className="flex items-center gap-3 pt-2">
                                 <button onClick={() => printSerialLists([group], customQuantities)}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 border text-[11px] font-bold uppercase tracking-widest transition-all"
-                                  style={{ border: `1px solid ${C.amber}40`, color: C.amber }}
-                                  onMouseEnter={e => { e.currentTarget.style.background = `${C.amber}05`; e.currentTarget.style.borderColor = C.amber }}
-                                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = `${C.amber}40` }}>
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-80"
+                                  style={{ background: C.amber, color: C.bg }}>
                                   <Printer className="w-3.5 h-3.5" /> Print This DN
                                 </button>
                                 <button onClick={() => exportExcel([group])}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest transition-all"
-                                  style={{ border: `1px solid ${C.border}`, color: C.textSub }}
-                                  onMouseEnter={e => { e.currentTarget.style.borderColor = C.borderHover; e.currentTarget.style.color = C.textPrimary }}
-                                  onMouseLeave={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.textSub }}>
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 border text-xs font-semibold transition-colors hover:bg-gray-100"
+                                  style={{ border: `1px solid ${C.white}`, background: C.white, color: C.bg }}>
                                   <Download className="w-3.5 h-3.5" /> Export Excel
                                 </button>
                               </div>
@@ -1112,7 +1014,7 @@ export function SerialListPrinter() {
 
                   {/* Unmatched */}
                   {unmatchedDNs.length > 0 && (
-                    <div className="p-4 sm:p-5" style={{ background: 'rgba(245,166,35,0.03)', border: `1px solid rgba(245,166,35,0.15)` }}>
+                    <div className="p-4 sm:p-5" style={{ background: `${C.warning}08`, border: `1px solid ${C.warning}26` }}>
                       <div className="flex items-center gap-2 mb-3">
                         <AlertCircle className="w-4 h-4 flex-shrink-0" style={{ color: C.amber }} />
                         <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: C.amber }}>
@@ -1122,7 +1024,7 @@ export function SerialListPrinter() {
                       <div className="flex flex-wrap gap-2">
                         {unmatchedDNs.map(dn => (
                           <span key={dn} className="px-3 py-1 text-[12px] font-mono"
-                            style={{ background: 'rgba(245,166,35,0.06)', border: `1px solid rgba(245,166,35,0.15)`, color: C.textSub }}>
+                            style={{ background: `${C.warning}0f`, border: `1px solid ${C.warning}26`, color: C.textSub }}>
                             {dn}
                           </span>
                         ))}
@@ -1193,8 +1095,8 @@ export function SerialListPrinter() {
 
             <div className="flex justify-end gap-3 px-6 py-4 sm:px-7" style={{ background: C.bg, borderTop: `1px solid ${C.divider}` }}>
               <button onClick={() => setShowBracketConfirmation(false)}
-                className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest"
-                style={{ border: `1px solid ${C.border}`, color: C.textSub }}>
+                className="px-4 py-2 text-sm font-semibold transition-colors hover:bg-gray-100"
+                style={{ border: `1px solid ${C.white}`, background: C.white, color: C.bg }}>
                 Cancel
               </button>
               <button onClick={() => {
@@ -1202,8 +1104,8 @@ export function SerialListPrinter() {
                 setBracketGroupsPending([])
                 setShowBracketConfirmation(false)
               }}
-                className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest"
-                style={{ background: '#22c55e', color: '#fff' }}>
+                className="px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-80"
+                style={{ background: C.amber, color: C.bg }}>
                 Confirm & Upload
               </button>
             </div>
@@ -1214,8 +1116,8 @@ export function SerialListPrinter() {
       {/* ── Toast ── */}
       {toast.show && (
         <div className="fixed bottom-6 right-6 px-5 py-3.5 shadow-2xl flex items-center gap-3 z-[100] border"
-          style={{ backgroundColor: C.bg, borderColor: toast.type === 'success' ? '#22C55E' : C.accent }}>
-          <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: toast.type === 'success' ? '#22C55E' : C.accent }} />
+          style={{ backgroundColor: C.bg, borderColor: toast.type === 'success' ? C.textSub : C.danger }}>
+          <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: toast.type === 'success' ? C.textSub : C.danger }} />
           <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: C.textPrimary }}>{toast.message}</span>
           <button onClick={() => setToast(p => ({ ...p, show: false }))} className="ml-1 p-0.5 transition-colors" style={{ color: C.textSub }}>
             <X className="w-3 h-3" />
