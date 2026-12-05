@@ -1476,16 +1476,23 @@ export function SavedManifestsTab({
       >
       {/* ── Header ── */}
       <div
-        className={`transition-[padding] duration-350 ease-in-out motion-reduce:transition-none ${
+        className={`transition-[padding] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
           isHeaderCompact ? 'px-4 sm:px-6 py-2' : 'px-5 sm:px-8 pt-5 sm:pt-6 pb-4'
         }`}
         style={{ borderBottom: isHeaderCompact ? 'none' : `1px solid ${C.divider}` }}
       >
 
         {/* Title + actions */}
-        <div className={`flex ${isHeaderCompact ? 'flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4' : 'flex-col sm:flex-row justify-between items-start sm:items-end gap-5'}`}>
-          <div className={`min-w-0 ${isHeaderCompact ? 'flex flex-wrap items-center gap-x-3 gap-y-1' : ''}`}>
-            <div className={`flex items-center transition-[margin] duration-350 ease-in-out ${isHeaderCompact ? 'gap-2 mb-0' : 'gap-2.5 mb-3'}`}>
+        <div className={`flex transition-[gap] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${isHeaderCompact ? 'flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4' : 'flex-col sm:flex-row justify-between items-start sm:items-end gap-5'}`}>
+          <div className={`min-w-0 ${isHeaderCompact ? 'flex flex-wrap items-center gap-x-0 gap-y-1' : ''}`}>
+            <div
+              aria-hidden={isHeaderCompact}
+              className={`flex items-center overflow-hidden transition-[max-height,max-width,opacity,transform,gap,margin] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                isHeaderCompact
+                  ? 'max-h-0 max-w-0 -translate-y-1 gap-0 opacity-0 mb-0 pointer-events-none'
+                  : 'max-h-5 max-w-[200px] translate-y-0 gap-2.5 opacity-100 mb-3'
+              }`}
+            >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
                 <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.accent }} />
@@ -1493,7 +1500,7 @@ export function SavedManifestsTab({
               <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold">Trip Manifest</p>
             </div>
             <h2
-              className={`font-bold text-white tracking-tight transition-[font-size,line-height] duration-350 ease-in-out ${
+              className={`font-bold text-white tracking-tight transition-[font-size,line-height] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 isHeaderCompact ? 'text-base sm:text-lg leading-tight' : 'text-[clamp(1.6rem,4vw,2.6rem)] leading-[0.93]'
               }`}
               style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}
@@ -1501,8 +1508,8 @@ export function SavedManifestsTab({
               {savedManifests.length} manifest{savedManifests.length !== 1 ? 's' : ''}
             </h2>
             <p
-              className={`transition-[font-size,margin] duration-350 ease-in-out ${
-                isHeaderCompact ? 'text-[10px] mt-0' : 'text-[12px] mt-2'
+              className={`transition-[font-size,margin] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                isHeaderCompact ? 'text-[10px] mt-0 ml-3' : 'text-[12px] mt-2'
               }`}
               style={{ color: C.textSilver }}
             >
@@ -1540,7 +1547,7 @@ export function SavedManifestsTab({
         {/* Search + AI toggle + Filter */}
         {/* ── Search + AI toggle + Filter ── */}
 <div
-  className={`flex min-w-0 gap-2 transition-[padding,width] duration-350 ease-in-out motion-reduce:transition-none ${
+  className={`flex min-w-0 gap-2 transition-[padding,width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
     isHeaderCompact
       ? 'px-4 py-2 sm:col-start-2 sm:row-start-1 sm:px-3'
       : 'px-5 sm:px-8 py-2'

@@ -70,7 +70,7 @@ export function ManifestTabs({
         className={`
           fixed inset-0 top-[73px] backdrop-blur-md z-40
           lg:hidden
-          transition-opacity duration-300
+          transition-opacity duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none
           ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
         `}
         style={{
@@ -84,20 +84,19 @@ export function ManifestTabs({
       */}
       <aside
         className={`
-          fixed left-0 top-[73px] border-r flex flex-col z-50
-          transition-[width,transform,opacity] duration-300 ease-out motion-reduce:transition-none
+          fixed left-0 top-[73px] h-[calc(100dvh-73px)] border-r flex flex-col z-50 overflow-hidden
+          transition-[width,transform,opacity,top,height,border-color] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none
           w-60
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:sticky
           ${isAutoHidden
-            ? 'lg:-translate-x-full lg:top-0 lg:w-0 lg:opacity-0 lg:pointer-events-none lg:border-r-0'
-            : `lg:translate-x-0 lg:top-[73px] ${isCollapsed ? 'lg:w-[60px]' : 'lg:w-60'}`
+            ? 'lg:-translate-x-60 lg:top-0 lg:h-dvh lg:w-0 lg:opacity-0 lg:pointer-events-none'
+            : `lg:translate-x-0 lg:top-[73px] lg:h-[calc(100dvh-73px)] ${isCollapsed ? 'lg:w-[60px]' : 'lg:w-60'}`
           }
         `}
         style={{
           backgroundColor: C.bg,
-          borderRightColor: C.divider,
-          height: 'calc(100dvh - 73px)',
+          borderRightColor: isAutoHidden ? 'transparent' : C.divider,
         }}
       >
         {/* Nav Items */}

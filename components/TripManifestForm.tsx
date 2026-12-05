@@ -222,6 +222,8 @@ export default function TripManifestForm({ role }: { role?: string }) {
     const previousScrollTop = scrollState.scrollTop
     const previousMaxScrollTop = Math.max(0, scrollState.scrollHeight - scrollState.clientHeight)
     const currentMaxScrollTop = Math.max(0, target.scrollHeight - target.clientHeight)
+    const isAtBottom =
+      currentMaxScrollTop > 1 && currentScrollTop >= currentMaxScrollTop - 1
     const delta = currentScrollTop - previousScrollTop
     scrollState.scrollTop = currentScrollTop
     const geometryChanged =
@@ -237,7 +239,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
         currentMaxScrollTop < previousMaxScrollTop &&
         previousScrollTop >= previousMaxScrollTop - 1 &&
         currentScrollTop >= currentMaxScrollTop - 1
-      if (currentScrollTop <= 8 || (delta < 0 && !clampedAtBottom)) {
+      if (!isAtBottom && (currentScrollTop <= 8 || (delta < 0 && !clampedAtBottom))) {
         setNavigationHidden(false)
       }
       return
@@ -245,7 +247,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
     if (delta === 0) return
 
-    if (currentScrollTop <= 8) {
+    if (currentScrollTop <= 8 && !isAtBottom) {
       scrollState.direction = 0
       scrollState.distance = 0
       setNavigationHidden(false)
@@ -254,7 +256,18 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
     const direction: -1 | 1 = delta > 0 ? 1 : -1
     if (direction < 0) {
+      if (isAtBottom) {
+        scrollState.direction = 0
+        scrollState.distance = 0
+        return
+      }
+
+      scrollState.distance = scrollState.direction === direction
+        ? scrollState.distance + Math.abs(delta)
+        : Math.abs(delta)
       scrollState.direction = direction
+      if (scrollState.distance < 12) return
+
       scrollState.distance = 0
       setNavigationHidden(false)
       return
@@ -604,14 +617,14 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
       {/* ── Nav ── */}
       <nav
-  className={`relative flex-shrink-0 z-[60] flex items-center px-5 sm:px-4 gap-2 sm:gap-4 overflow-hidden transition-[height,transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
+  className={`relative flex-shrink-0 z-[60] flex items-center px-5 sm:px-4 gap-2 sm:gap-4 overflow-hidden transition-[height,opacity,border-color,box-shadow] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
     navigationHidden
-      ? 'h-0 -translate-y-full opacity-0 pointer-events-none'
-      : 'h-[73px] translate-y-0 opacity-100'
+      ? 'h-0 opacity-0 pointer-events-none'
+      : 'h-[73px] opacity-100'
   }`}
   style={{
     background: C.bg,
-    borderBottom: navigationHidden ? 'none' : `1px solid ${C.divider}`,
+    borderBottom: `1px solid ${navigationHidden ? 'transparent' : C.divider}`,
     boxShadow: navigationHidden ? 'none' : '0 1px 0 rgba(0,0,0,0.35)'
   }}
 >
