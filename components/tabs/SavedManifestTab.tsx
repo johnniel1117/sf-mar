@@ -1901,11 +1901,8 @@ export function SavedManifestsTab({
         {selectedMonth !== 'All Months' && (
           <div
             role="status"
-            className="mt-4"
+            className="mt-4 mx-5 sm:mx-8"
           >
-            <p className="mb-2 text-xs font-semibold" style={{ color: C.textSilver }}>
-              Monthly summary · {selectedMonth}
-            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div
                 className="flex items-center justify-between gap-4 px-4 py-3"
@@ -2029,17 +2026,6 @@ export function SavedManifestsTab({
             style={{ color: C.textMuted, animation: 'ai-fade-slide-in 200ms ease-out both' }}
           >
             Couldn&apos;t pick out a filter from that — showing a plain text match instead.
-          </p>
-        )}
-
-        {!aiResult && !aiLoading && (searchQuery || selectedMonth !== 'All Months') && (
-          <p className="text-[11px] font-bold uppercase tracking-widest mt-3" style={{ color: C.textSilver }}>
-            {filteredManifests.length} result{filteredManifests.length !== 1 ? 's' : ''}
-          </p>
-        )}
-        {aiResult && !aiLoading && (
-          <p className="text-[11px] font-bold uppercase tracking-widest mt-2" style={{ color: C.textSilver }}>
-            {filteredManifests.length} result{filteredManifests.length !== 1 ? 's' : ''}
           </p>
         )}
 
