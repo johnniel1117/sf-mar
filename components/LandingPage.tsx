@@ -468,7 +468,7 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
                       <div className="flex min-h-[150px]">
                         <div className="min-w-0 flex-1 p-2.5">
                           <p className="text-[7px] uppercase tracking-[0.16em] font-bold text-[#6E7681]">
-                            {hoveredService.href === '/trip-manifest' ? 'New manifest' : 'Workspace'}
+                            {hoveredService.href === '/trip-manifest' ? 'Workspace' : 'Workspace'}
                           </p>
                           <p className="text-[11px] font-bold text-[#C1F85C] mt-0.5 mb-2">
                             {hoveredService.href === '/trip-manifest' ? 'Create Manifest' : hoveredService.label}
