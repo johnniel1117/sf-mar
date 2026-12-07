@@ -258,7 +258,7 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
         >
           <div className="absolute inset-0 bg-[#0D1117]/80 backdrop-blur-md" />
           <div
-            className="relative z-10 w-full max-w-3xl"
+            className="relative z-10 w-full max-w-5xl"
             style={{ maxHeight: '92vh' }}
             onClick={e => e.stopPropagation()}
           >
@@ -268,15 +268,9 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
             >
               <X className="w-4 h-4" />
             </button>
-           <div
-  className="overflow-y-auto"
-  style={{
-    maxHeight: '92vh',
-    width: '1000px'
-  }}
->
-  <OutboundAnalyticsPanel manifests={manifests} />
-</div>
+            <div className="max-h-[92vh] w-full overflow-y-auto">
+              <OutboundAnalyticsPanel manifests={manifests} />
+            </div>
           </div>
         </div>
       )}
