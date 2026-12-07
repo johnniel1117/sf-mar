@@ -1014,10 +1014,10 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
       style={{ background: C.bg, border: `1px solid ${C.divider}`, borderRadius: 16 }}
     >
       {/* ── Header ── */}
-      <div className="px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-4 sm:pb-5" style={{ borderBottom: `1px solid ${C.divider}` }}>
+      <div className="px-5 sm:px-8 pt-5 sm:pt-6 pb-4" style={{ borderBottom: `1px solid ${C.divider}` }}>
 
         {/* Title row */}
-        <div className="flex items-start justify-between gap-4 mb-5 sm:mb-8">
+        <div className="flex items-start justify-between gap-5 mb-5">
           <div className="flex-1">
             <div className="flex items-center gap-2.5 mb-3">
               <span className="relative flex h-2 w-2">
@@ -1026,7 +1026,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
               </span>
               <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold">Outbound analytics</p>
             </div>
-            <h2 className="text-[clamp(1.6rem,4vw,2.6rem)] font-bold leading-none tracking-tight" style={{ color: C.lime, fontFamily: 'var(--font-bricolage)' }}>
+            <h2 className="text-[clamp(1.6rem,4vw,2.6rem)] font-bold leading-[0.93] tracking-tight" style={{ color: C.lime, fontFamily: 'var(--font-bricolage)' }}>
               {manifests.length}
               <span className="font-normal" style={{ color: C.textGhost }}> manifest{manifests.length !== 1 ? 's' : ''}</span>
             </h2>

@@ -663,24 +663,24 @@ export function CreateManifestTab({
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl" style={{ background: C.bg, border: `1px solid ${C.border}` }}>
 
         {/* ── Header (fixed) ── */}
-        <div className="flex-shrink-0 px-5 sm:px-6 pt-5 pb-4" style={{ borderBottom: `1px solid ${C.border}` }}>
+        <div className="flex-shrink-0 px-5 sm:px-8 pt-5 sm:pt-6 pb-4" style={{ borderBottom: `1px solid ${C.border}` }}>
 
           {/* Title row with CBM pill */}
-          <div className="flex items-start justify-between gap-4 mb-5">
+          <div className="flex items-start justify-between gap-5 mb-5">
             <div>
               <div className="flex items-center gap-2.5 mb-3">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
                   <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.accent }} />
                 </span>
-                <p className={CX.microLabel} style={{ color: C.textSub }}>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold">
                   {isEditMode ? 'Editing manifest' : 'New manifest'}
                 </p>
               </div>
               <h2 className="text-[clamp(1.6rem,4vw,2.6rem)] font-bold leading-[0.93] tracking-tight" style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
                 {isEditMode ? 'Edit Manifest' : 'Create Manifest'}
               </h2>
-              <p className="text-[12px] mt-2" style={{ color: C.textSub }}>
+              <p className="text-[12px] mt-2" style={{ color: C.textSilver }}>
                 SF Express · Cebu Warehouse
               </p>
             </div>
