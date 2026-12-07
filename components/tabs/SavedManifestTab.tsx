@@ -1664,7 +1664,7 @@ export function SavedManifestsTab({
               <div
                 role="menu"
                 aria-hidden={!isMonitoringMenuOpen}
-                className={`absolute right-0 mt-1 min-w-48 bg-[#0D1117] shadow-2xl z-50 py-1 transition-[opacity,translate,scale] duration-200 ease-out motion-reduce:transition-none ${
+                className={`absolute right-0 mt-1 min-w-48 bg-[#1C2128] shadow-2xl z-50 py-1 transition-[opacity,translate,scale] duration-200 ease-out motion-reduce:transition-none ${
                   isMonitoringMenuOpen
                     ? 'translate-y-0 scale-100 opacity-100'
                     : '-translate-y-1 scale-95 opacity-0 pointer-events-none'

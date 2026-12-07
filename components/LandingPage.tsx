@@ -268,9 +268,15 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="overflow-y-auto" style={{ maxHeight: '92vh' }}>
-              <OutboundAnalyticsPanel manifests={manifests} />
-            </div>
+           <div
+  className="overflow-y-auto"
+  style={{
+    maxHeight: '92vh',
+    width: '1000px'
+  }}
+>
+  <OutboundAnalyticsPanel manifests={manifests} />
+</div>
           </div>
         </div>
       )}
