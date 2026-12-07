@@ -66,11 +66,31 @@ const MONTH_LABELS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct
 
 // Order: Picking List → Serial List → Trip Manifest → Accrual Report → Damage Report
 const SERVICES = [
-  { href: '/picking-list',   label: 'Picking List',   desc: 'Generate picking lists from booking data',   icon: ClipboardList,   index: '01' },
-  { href: '/excel-uploader', label: 'Serial List',    desc: 'Upload and process barcode data',            icon: FileSpreadsheet, index: '02' },
-  { href: '/trip-manifest',  label: 'Trip Manifest',  desc: 'Manage and track shipment details',          icon: Truck,           index: '03' },
-  { href: '/accrual-report', label: 'Accrual Report', desc: 'Generate accrual reports from booking data', icon: BarChart3,       index: '04' },
-  { href: '/damage-report',  label: 'Damage Report',  desc: 'Document and track damaged products',        icon: AlertTriangle,   index: '05' },
+  {
+    href: '/picking-list', label: 'Picking List', desc: 'Generate picking lists from booking data',
+    icon: ClipboardList, index: '01',
+    preview: ['Match delivery note numbers', 'Review matched items and quantities', 'Export or print picking lists'],
+  },
+  {
+    href: '/excel-uploader', label: 'Serial List', desc: 'Upload and process barcode data',
+    icon: FileSpreadsheet, index: '02',
+    preview: ['Upload barcode spreadsheets', 'Match serials to delivery notes', 'Retrieve saved records and print'],
+  },
+  {
+    href: '/trip-manifest', label: 'Trip Manifest', desc: 'Manage and track shipment details',
+    icon: Truck, index: '03',
+    preview: ['Create a trip and add delivery documents', 'Review and save shipment details', 'Browse saved manifests and analytics'],
+  },
+  {
+    href: '/accrual-report', label: 'Accrual Report', desc: 'Generate accrual reports from booking data',
+    icon: BarChart3, index: '04',
+    preview: ['Generate reports from booking data', 'Review dispatch quantities and volume', 'Export report details'],
+  },
+  {
+    href: '/damage-report', label: 'Damage Report', desc: 'Document and track damaged products',
+    icon: AlertTriangle, index: '05',
+    preview: ['Create and track damage reports', 'Review saved reports', 'Manage material mappings'],
+  },
 ]
 
 // ── Sidebar analytics ─────────────────────────────────────────────────────────
@@ -201,6 +221,7 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
   const time     = useTime()
   const [showSignOutModal,   setShowSignOutModal]   = useState(false)
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false)
+  const [hoveredService, setHoveredService] = useState<(typeof SERVICES)[number] | null>(null)
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   const now   = new Date()
@@ -357,16 +378,28 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
             </div>
 
             {/* Two-column body */}
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_340px] divide-y lg:divide-y-0 lg:divide-x divide-[#21262D]">
+            <div
+              className="grid grid-cols-1 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_420px] divide-y lg:divide-y-0 lg:divide-x divide-[#21262D]"
+              onMouseLeave={() => setHoveredService(null)}
+            >
 
               {/* LEFT — services */}
               <div className="py-8 sm:py-10 lg:pr-12">
                 <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-[#6E7681] mb-2">Services</p>
 
                 <div className="divide-y divide-[#21262D]">
-                  {SERVICES.map(({ href, label, desc, icon: Icon, index }) => (
-                    <Link key={href} href={href} className="group block">
-                      <div className="flex items-center gap-5 sm:gap-6 py-4 sm:py-5 transition-all duration-200 group-hover:pl-1.5">
+                  {SERVICES.map((service) => {
+                    const { href, label, desc, icon: Icon, index } = service
+                    return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className="group block"
+                      onMouseEnter={() => setHoveredService(service)}
+                      onFocus={() => setHoveredService(service)}
+                      onBlur={() => setHoveredService(null)}
+                    >
+                      <div className="flex min-h-[72px] sm:min-h-[80px] items-center gap-5 sm:gap-6 py-4 sm:py-5 transition-all duration-200 group-hover:pl-1.5">
                         <span className="text-[11px] font-bold text-[#484F58] w-5 flex-shrink-0 group-hover:text-[#6E7681] transition-colors tabular-nums">
                           {index}
                         </span>
@@ -377,35 +410,103 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
                           <p className="text-[14px] font-semibold text-[#C9D1D9] group-hover:text-white transition-colors leading-snug">
                             {label}
                           </p>
-                          <p className="text-[12px] text-[#6E7681] mt-0.5">
+                          <p className={`text-[12px] text-[#6E7681] mt-0.5 ${
+                            hoveredService?.href === href ? 'invisible' : ''
+                          }`}>
                             {desc}
                           </p>
                         </div>
                         <ArrowUpRight className="w-3.5 h-3.5 text-[#484F58] group-hover:text-[#9d7bf8] flex-shrink-0 transition-all duration-200 opacity-0 group-hover:opacity-100" />
                       </div>
                     </Link>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
 
               {/* RIGHT — analytics sidebar */}
-              <div className="hidden lg:block py-8 sm:py-10 pl-12">
-                <p className="text-[20px] text-white uppercase tracking-[0.25em] font-bold text-[#6E7681] mb-6">Outbound</p>
-                {manifests.length === 0 ? (
-                  <div className="space-y-3 py-2">
-                    <TrendingUp className="w-5 h-5 text-[#484F58]" />
-                    <p className="text-sm font-bold text-[#6E7681]">No data yet</p>
-                    <p className="text-[12px] text-[#484F58] leading-relaxed max-w-[200px]">
-                      Create your first trip manifest to see outbound analytics.
-                    </p>
-                    <Link href="/trip-manifest">
-                      <span className="text-[11px] font-bold text-[#C1F85C] uppercase tracking-widest hover:underline cursor-pointer">
-                        Get started →
-                      </span>
-                    </Link>
+              <div className="hidden lg:block py-8 sm:py-10 pl-12 relative">
+                <div>
+                  <p className="text-[20px] uppercase tracking-[0.25em] font-bold text-[#ffff] mb-6">Outbound</p>
+                  {manifests.length === 0 ? (
+                    <div className="space-y-3 py-2">
+                      <TrendingUp className="w-5 h-5 text-[#484F58]" />
+                      <p className="text-sm font-bold text-[#6E7681]">No data yet</p>
+                      <p className="text-[12px] text-[#484F58] leading-relaxed max-w-[200px]">
+                        Create your first trip manifest to see outbound analytics.
+                      </p>
+                      <Link href="/trip-manifest">
+                        <span className="text-[11px] font-bold text-[#C1F85C] uppercase tracking-widest hover:underline cursor-pointer">
+                          Get started →
+                        </span>
+                      </Link>
+                    </div>
+                  ) : (
+                    <OutboundSidebar manifests={manifests} onExpand={() => setShowAnalyticsModal(true)} />
+                  )}
+                </div>
+                {hoveredService && (
+                  <div className="absolute inset-0 z-10 rounded-2xl border border-white/10 bg-[#161B22]/35 px-4 py-6 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.35)] animate-in fade-in slide-in-from-left-2 duration-200 sm:px-5 sm:py-8">
+                    <div aria-live="polite">
+                    <div className="flex items-center gap-3 mb-5">
+                      <div className="w-9 h-9 flex items-center justify-center rounded-lg border border-white/30 bg-white/10">
+                        <hoveredService.icon className="w-4 h-4 text-white" strokeWidth={1.5} />
+                      </div>
+                      <div>
+                        <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-[#6E7681]">Preview</p>
+                        <h2 className="text-sm font-semibold text-white">{hoveredService.label}</h2>
+                      </div>
+                    </div>
+                    <p className="text-[12px] text-[#8B949E] leading-relaxed mb-5">{hoveredService.desc}</p>
+                    <div className="rounded-lg border border-[#30363D] bg-[#0D1117] overflow-hidden mb-4 shadow-lg">
+                      <div className="h-7 flex items-center gap-1.5 px-2.5 border-b border-[#30363D] bg-[#161B22]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#F85149]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#3FB950]" />
+                        <span className="ml-1 text-[8px] text-[#6E7681] truncate">{hoveredService.label} workspace</span>
+                      </div>
+                      <div className="flex min-h-[150px]">
+                        <div className="min-w-0 flex-1 p-2.5">
+                          <p className="text-[7px] uppercase tracking-[0.16em] font-bold text-[#6E7681]">
+                            {hoveredService.href === '/trip-manifest' ? 'New manifest' : 'Workspace'}
+                          </p>
+                          <p className="text-[11px] font-bold text-[#C1F85C] mt-0.5 mb-2">
+                            {hoveredService.href === '/trip-manifest' ? 'Create Manifest' : hoveredService.label}
+                          </p>
+                          <div className="space-y-1.5">
+                            {(hoveredService.href === '/trip-manifest'
+                              ? ['Trip Info · Enter truck and trip details', 'Scan Docs · Add delivery documents', 'Review · Confirm and save the manifest']
+                              : hoveredService.preview
+                            ).slice(0, 3).map((item, index) => (
+                              <div key={item} className="flex items-center gap-1.5 rounded border border-[#21262D] bg-[#161B22] p-1.5">
+                                <span className="w-3 h-3 flex-shrink-0 rounded-sm bg-white/10 text-[6px] text-white flex items-center justify-center">
+                                  {index + 1}
+                                </span>
+                                <span className="text-[7px] leading-tight text-[#8B949E]">{item}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-[#30363D] bg-[#161B22] p-4">
+                      <p className="text-[9px] uppercase tracking-[0.18em] font-bold text-[#6E7681] mb-3">
+                        {hoveredService.href === '/trip-manifest' ? 'Inside this service' : 'Inside this service'}
+                      </p>
+                      <div className="space-y-3">
+                        {hoveredService.preview.map((item, index) => (
+                          <div key={item} className="flex items-start gap-2.5">
+                            <span className="mt-0.5 w-4 h-4 flex-shrink-0 rounded-full border border-white/30 text-[9px] text-white flex items-center justify-center">
+                              {String(index + 1).padStart(2, '0')}
+                            </span>
+                            <p className="text-[11px] leading-relaxed text-[#B1BAC4]">{item}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                      <p className="mt-4 text-[9px] uppercase tracking-widest text-[#484F58]">Click to open service</p>
+                    </div>
                   </div>
-                ) : (
-                  <OutboundSidebar manifests={manifests} onExpand={() => setShowAnalyticsModal(true)} />
                 )}
               </div>
             </div>
