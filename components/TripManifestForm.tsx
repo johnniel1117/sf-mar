@@ -63,12 +63,14 @@ const C = {
 
 type Step = 1 | 2 | 3
 
-function buildNextManifestNumber(existingNumbers: string[]): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const datePrefix = `TM-${year}${month}${day}`
+function getManifestDatePrefix(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `TM-${year}${month}${day}`
+}
+
+function buildNextManifestNumber(existingNumbers: string[], datePrefix: string): string {
   const todaySequences = existingNumbers
     .filter(num => num.startsWith(datePrefix + '-'))
     .map(num => {
@@ -80,21 +82,40 @@ function buildNextManifestNumber(existingNumbers: string[]): string {
 }
 
 async function fetchNextManifestNumber(): Promise<string> {
+  const datePrefix = getManifestDatePrefix(new Date())
+  const numbers: string[] = []
+  const pageSize = 1000
+  let from = 0
+
   try {
-    const { data, error } = await supabase
-      .from('trip_manifests')
-      .select('manifest_number')
-    if (error) throw error
-    const numbers = (data || []).map((row: { manifest_number: string }) => row.manifest_number)
-    return buildNextManifestNumber(numbers)
+    while (true) {
+      const { data, error } = await supabase
+        .from('trip_manifests')
+        .select('manifest_number')
+        .like('manifest_number', `${datePrefix}-%`)
+        .range(from, from + pageSize - 1)
+
+      if (error) throw error
+
+      const page = (data || []).map((row: { manifest_number: string }) => row.manifest_number)
+      numbers.push(...page)
+      if (page.length < pageSize) break
+      from += pageSize
+    }
+
+    return buildNextManifestNumber(numbers, datePrefix)
   } catch (err) {
     console.error('Error fetching manifest numbers:', err)
-    const now = new Date()
-    const y = now.getFullYear()
-    const m = String(now.getMonth() + 1).padStart(2, '0')
-    const d = String(now.getDate()).padStart(2, '0')
-    return `TM-${y}${m}${d}-001`
+    throw err
   }
+}
+
+function isManifestNumberConflict(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const candidate = error as { code?: unknown; message?: unknown }
+  return candidate.code === '23505'
+    && typeof candidate.message === 'string'
+    && candidate.message.includes('trip_manifests_manifest_number_key')
 }
 
 const EMPTY_MANIFEST = (): TripManifest => ({
@@ -427,6 +448,8 @@ export default function TripManifestForm({ role }: { role?: string }) {
     loadManifests()
     fetchNextManifestNumber().then(nextNumber => {
       setManifest(prev => ({ ...prev, manifest_number: prev.manifest_number || nextNumber }))
+    }).catch(() => {
+      showToast('Could not generate the next manifest number. Please try again.', 'error')
     })
   }, [])
 
@@ -522,7 +545,12 @@ export default function TripManifestForm({ role }: { role?: string }) {
   }
 
   const resetForm = async () => {
-    const nextNumber = await fetchNextManifestNumber()
+    let nextNumber = ''
+    try {
+      nextNumber = await fetchNextManifestNumber()
+    } catch {
+      showToast('Could not generate the next manifest number. Please try again.', 'error')
+    }
     setManifest({ ...EMPTY_MANIFEST(), manifest_number: nextNumber })
     setBarcodeInput('')
     setCurrentStep(1)
@@ -552,6 +580,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
   const saveManifest = async () => {
     try {
+      let manifestToSave = manifest
       if (isEditMode && editingManifestId) {
         const response = await fetch(`/api/trip-manifest/${editingManifestId}`, {
           method: 'PUT',
@@ -561,14 +590,26 @@ export default function TripManifestForm({ role }: { role?: string }) {
         if (!response.ok) throw new Error('Failed to update manifest')
         showToast('Manifest updated!', 'success')
       } else {
-        await saveManifestService(manifest)
+        try {
+          await saveManifestService(manifestToSave)
+        } catch (error) {
+          if (!isManifestNumberConflict(error)) throw error
+
+          manifestToSave = {
+            ...manifestToSave,
+            manifest_number: await fetchNextManifestNumber(),
+          }
+          await saveManifestService(manifestToSave)
+          setManifest(manifestToSave)
+        }
         showToast('Manifest saved!', 'success')
       }
-      openDownloadModal(manifest)
+      openDownloadModal(manifestToSave)
       await resetForm()
       setNavigationHidden(false)
       setActiveTab('saved')
-    } catch {
+    } catch (error) {
+      console.error('Error saving manifest:', error)
       showToast('Error saving manifest', 'error')
     }
   }
