@@ -34,6 +34,7 @@ const C = {
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const FLEET_COLORS = ['#C1F85C', '#60A5FA', '#F472B6', '#FBBF24', '#A78BFA', '#34D399']
 
 // ── Hooks ─────────────────────────────────────────────────────────────────────
 
@@ -239,8 +240,8 @@ function AreaGraph({ manifests, activeMetric }: { manifests: TripManifest[]; act
   const inView  = useInView(wrapRef)
 
   const data = useMemo(() => buildMonthlyData(manifests, range), [manifests, range])
-  const color = METRIC_COLOR[activeMetric]
-  const glow  = `${color}4D`
+  const color = C.accent
+  const glow  = C.accentGlow
 
   useEffect(() => {
     if (!inView) return
@@ -504,7 +505,7 @@ function RingChart({ data, centerLabel = 'Total' }: { data: { label: string; val
   let offset = 0
 
   return (
-    <div ref={ref} className="space-y-6">
+    <div ref={ref} className="space-y-4">
       {/* Allocation bar */}
       <div className="flex h-2 gap-1 rounded-full overflow-hidden">
         {data.map((d, i) => (
@@ -523,7 +524,7 @@ function RingChart({ data, centerLabel = 'Total' }: { data: { label: string; val
         ))}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center gap-8">
+      <div className="flex flex-col sm:flex-row items-center gap-5">
         {/* Donut */}
         <div className="relative flex-shrink-0" style={{ width: SIZE, height: SIZE }}>
           <svg width={SIZE} height={SIZE} className="-rotate-90">
@@ -579,7 +580,7 @@ function RingChart({ data, centerLabel = 'Total' }: { data: { label: string; val
             return (
               <div
                 key={d.label}
-                className="py-3 cursor-default"
+                className="py-2 cursor-default"
                 onMouseEnter={() => setHovered(i)}
                 onMouseLeave={() => setHovered(null)}
                 style={{
@@ -796,7 +797,12 @@ function TopTruckers({ manifests }: { manifests: TripManifest[] }) {
   const truckTypes = useMemo(() => {
     const map = new Map<string, number>()
     manifests.forEach(m => { if (m.truck_type) map.set(m.truck_type, (map.get(m.truck_type) || 0) + 1) })
-    return [...map.entries()].sort((a, b) => b[1] - a[1])
+    const sorted = [...map.entries()].sort((a, b) => b[1] - a[1])
+    if (sorted.length <= 6) return sorted
+
+    const visible = sorted.slice(0, 5)
+    const otherCount = sorted.slice(5).reduce((sum, [, count]) => sum + count, 0)
+    return [...visible, ['Other', otherCount] as [string, number]]
   }, [manifests])
 
   if (!truckers.length) return <EmptyState label="No trucker data yet" />
@@ -811,17 +817,17 @@ function TopTruckers({ manifests }: { manifests: TripManifest[] }) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-10 pt-10" style={{ borderTop: `1px solid ${C.divider}` }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-10" style={{ borderTop: `1px solid ${C.divider}` }}>
         {truckTypes.length > 0 && (
           <div>
             <SectionLabel>Fleet allocation</SectionLabel>
-            <div className="p-6 rounded-3xl" style={{ border: `1px solid ${C.divider}`, background: C.surface }}>
+            <div className="p-4 rounded-2xl" style={{ border: `1px solid ${C.divider}`, background: C.surface }}>
               <RingChart
                 centerLabel="Trips"
-                data={truckTypes.map(([type, count]) => ({
+                data={truckTypes.map(([type, count], i) => ({
                   label: type,
                   value: count,
-                  color: C.lime,
+                  color: FLEET_COLORS[i % FLEET_COLORS.length],
                 }))}
               />
             </div>
@@ -1014,7 +1020,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
       style={{ background: C.bg, border: `1px solid ${C.divider}`, borderRadius: 16 }}
     >
       {/* ── Header ── */}
-      <div className="px-5 sm:px-8 pt-5 sm:pt-6 pb-4" style={{ borderBottom: `1px solid ${C.divider}` }}>
+      <div className="px-5 sm:px-8 pt-5 sm:pt-6 pb-4 " style={{ borderBottom: `1px solid ${C.divider}` }}>
 
         {/* Title row */}
         <div className="flex items-start justify-between gap-5 mb-5">
@@ -1056,7 +1062,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
                 className="h-full flex flex-col text-left rounded-xl sm:rounded-2xl px-3 sm:px-5 pt-4 sm:pt-5 pb-3 sm:pb-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 style={{
                   background: active ? C.surface : 'transparent',
-                  border: `1px solid ${active ? METRIC_COLOR[key] : C.border}`,
+                  border: `1px solid ${active ? C.accent : C.border}`,
                 }}
               >
                 <div className="flex flex-1 items-start justify-between gap-3">
@@ -1074,7 +1080,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
                 </div>
                 <div className="mt-auto pt-4">
                   <div className="h-10" style={{ opacity: active ? 1 : 0.55 }}>
-                    <Sparkline values={monthlyData.map(d => d[key])} id={`spark-${key}`} color={METRIC_COLOR[key]} />
+                    <Sparkline values={monthlyData.map(d => d[key])} id={`spark-${key}`} color={C.accent} />
                   </div>
                 </div>
               </button>
