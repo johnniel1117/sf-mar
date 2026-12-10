@@ -21,11 +21,11 @@ const C = {
   borderHover:  '#8B949E',
   divider:      '#21262D',
 
-  accent:       '#9d7bf8',
-  accentHover:  '#8862F0',
-  accentBg:     'rgba(157,123,248,0.08)',
-  accentBorder: 'rgba(157,123,248,0.20)',
-  accentGlow:   'rgba(157,123,248,0.25)',
+  accent:       '#FFFFFF',
+  accentHover:  '#E5E7EB',
+  accentBg:     'rgba(255,255,255,0.08)',
+  accentBorder: 'rgba(255,255,255,0.20)',
+  accentGlow:   'rgba(255,255,255,0.25)',
 
   amber:        '#C1F85C',
   amberBg:      'rgba(193,248,92,0.08)',
@@ -48,7 +48,8 @@ const C = {
   inputBg:      '#0D1117',
   inputBorder:  '#30363D',
   inputText:    '#C9D1D9',
-  inputFocus:   '#9d7bf8',
+  inputFocus:   '#FFFFFF',
+  mar:   '#9D7BF8',
 } as const
 
 // Shared scale so every panel/button/input/pill uses the same corner radius,
@@ -222,7 +223,7 @@ function ManualEntryModal({ isOpen, onClose, onSave, documentNumber, quantity, c
             className="flex-1 px-4 py-3 font-bold text-xs uppercase tracking-widest rounded-[8px]"
             style={{
               background: shipToName.trim() ? C.accent : C.textGhost,
-              color: '#fff',
+              color: shipToName.trim() ? C.bg : '#fff',
               cursor: shipToName.trim() ? 'pointer' : 'not-allowed',
               transition: TRANSITION_FAST,
             }}
@@ -655,7 +656,7 @@ export function CreateManifestTab({
               <div className="flex items-center gap-2.5 mb-3">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
-                  <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.accent }} />
+                  <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.mar }} />
                 </span>
                 <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold">
                   {isEditMode ? 'Editing manifest' : 'New manifest'}
@@ -694,9 +695,9 @@ export function CreateManifestTab({
                     <div
                       className="w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center flex-shrink-0 rounded-m"
                       style={{
-                        background:  isActive ? C.accent : isCompleted ? C.amber : 'transparent',
-                        border:      isActive ? 'none' : isCompleted ? `1px solid ${C.amber}` : `1px solid ${C.border}`,
-                        color:       isActive ? '#fff' : isCompleted ? C.bg : C.textGhost,
+                        background:  isActive || isCompleted ? C.accent : 'transparent',
+                        border:      isActive || isCompleted ? 'none' : `1px solid ${C.border}`,
+                        color:       isActive ? C.bg : isCompleted ? C.bg : C.textGhost,
                         transition: TRANSITION_MED,
                       }}
                     >
@@ -809,7 +810,7 @@ export function CreateManifestTab({
                               className="w-full text-left px-4 py-2.5 text-sm"
                               style={{
                                 background: manifest.trucker === option ? C.accent : 'transparent',
-                                color: manifest.trucker === option ? '#fff' : C.textSilver,
+                                color: manifest.trucker === option ? C.bg : C.textSilver,
                                 transition: TRANSITION_FAST,
                               }}
                               onMouseEnter={(e) => {
@@ -908,7 +909,7 @@ export function CreateManifestTab({
                               className="w-full text-left px-4 py-2.5 text-sm"
                               style={{
                                 background: manifest.truck_type === option ? C.accent : 'transparent',
-                                color: manifest.truck_type === option ? '#fff' : C.textSilver,
+                                color: manifest.truck_type === option ? C.bg : C.textSilver,
                                 transition: TRANSITION_FAST,
                               }}
                               onMouseEnter={(e) => {
@@ -1032,7 +1033,7 @@ export function CreateManifestTab({
                       className="px-3 py-1.5 text-[10px] uppercase tracking-widest font-bold rounded-[6px]"
                       style={{
                         background: inputMode === 'single' ? C.accent : 'transparent',
-                        color: inputMode === 'single' ? '#fff' : C.textSub,
+                        color: inputMode === 'single' ? C.bg : C.textSub,
                         transition: TRANSITION_FAST,
                       }}
                     >
@@ -1043,7 +1044,7 @@ export function CreateManifestTab({
                       className="px-3 py-1.5 text-[10px] uppercase tracking-widest font-bold rounded-[6px]"
                       style={{
                         background: inputMode === 'mass' ? C.accent : 'transparent',
-                        color: inputMode === 'mass' ? '#fff' : C.textSub,
+                        color: inputMode === 'mass' ? C.bg : C.textSub,
                         transition: TRANSITION_FAST,
                       }}
                     >
@@ -1153,7 +1154,7 @@ export function CreateManifestTab({
                         className="flex-1 px-4 py-3 font-bold text-xs uppercase tracking-widest rounded-[8px]"
                         style={{
                           background: !massInput.trim() || isProcessingMass ? C.textGhost : C.accent,
-                          color: '#fff',
+                          color: !massInput.trim() || isProcessingMass ? '#fff' : C.bg,
                           cursor: !massInput.trim() || isProcessingMass ? 'not-allowed' : 'pointer',
                           transition: TRANSITION_FAST,
                         }}
@@ -1197,17 +1198,17 @@ export function CreateManifestTab({
               <div
                 className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 py-4 rounded-[10px]"
                 style={{
-                  background: totalDocuments > 0 ? C.successBg : C.surface,
-                  border: `1px solid ${totalDocuments > 0 ? C.successBorder : C.border}`,
+                  background: C.surface,
+                  border: `1px solid ${C.border}`,
                   transition: TRANSITION_MED,
                 }}
               >
                 <div className="flex items-start gap-2.5">
                   {totalDocuments > 0
-                    ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: C.success }} />
+                    ? <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: C.accent }} />
                     : <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: C.textMuted }} />}
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: totalDocuments > 0 ? C.successText : C.textSilver }}>
+                    <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: totalDocuments > 0 ? C.accent : C.textSilver }}>
                       {totalDocuments > 0 ? 'Orders added' : 'Waiting for orders'}
                     </p>
                     <p className="text-[11px] mt-1" style={{ color: C.textMuted }}>
@@ -1514,7 +1515,7 @@ export function CreateManifestTab({
                 className="inline-flex items-center justify-center gap-1.5 px-5 sm:px-6 py-2.5 font-bold text-xs uppercase tracking-widest rounded-[8px]"
                 style={{
                   background: isEditMode ? C.edit : C.accent,
-                  color: '#fff',
+                  color: isEditMode ? '#fff' : C.bg,
                   boxShadow: isEditMode ? `0 8px 24px ${C.editGlow}` : `0 8px 24px ${C.accentGlow}`,
                   opacity: isLoading ? 0.3 : 1,
                   cursor: isLoading ? 'not-allowed' : 'pointer',
