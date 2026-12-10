@@ -21,6 +21,15 @@ const OVERLAY_TRANSITION_MS = 420
 // Full dashed route, plus the same route split into one path per leg so each
 // leg can be measured and "filled in" on its own.
 const ROUTE_D = 'M60 300 C150 300 170 120 280 120 S400 260 480 240 S600 90 650 90'
+const PHILIPPINES_D = `
+  M473.1 290.6L475.3 304.9 476.6 316.9 469.2 336.6 461.4 314.7 451.3 325.6 458.2 341.4 452 351.5 426.7 339 420.7 323.5 427.2 313.2 413.6 303.1 406.9 312 396.7 311.2 380.8 323.2 377.3 316.9 385.7 298.7 399.3 292.7 411 284.6 418.6 294.3 434.9 288.4 438.4 278.9 453.6 278.3 452.4 261.7 469.8 271.8 471.6 282.7Z
+  M421.6 250.5L413.9 257.6 407.2 271.2 400.4 277.5 387.2 262.7 391.6 256.9 397 250.9 399.4 237.5 411.2 236.3 407.8 250.8 423.7 230Z
+  M303.8 271.2L275.2 291.6 285.8 276.6 301.3 263.3 314.2 248.4 325.5 227.1 329.3 244.6 315.1 256.4Z
+  M376.5 215.8L389.4 222.5 403.1 222.5 402.7 231.4 392.7 240.6 379.1 247 378.3 237 379.8 226.1Z
+  M454.3 210L460.3 234 443.8 228.3 444.2 235.5 449.5 248.8 439.2 253.6 438.3 238.5 431.9 237.4 428.5 224.3 441.2 226.1 440.9 217.9 427.7 201.5 448.4 202Z
+  M368.8 190.5L363.1 209.1 353.9 198.4 343 182 361.4 182.8Z
+  M364.4 73.7L377.7 79.8 384.3 74.2 386.2 79.7 382.7 88.6 390.1 104 384.4 121.9 371.7 129 368.4 146.3 373.2 163.4 384.6 165.8 394.1 163.3 420.9 175.2 418.9 186.9 425.9 192.1 423.7 202 406.9 191.4 399 180.1 393.4 188 379.7 175.1 360.2 178.3 349.5 173.6 350.6 164.7 357.3 159.2 350.9 154.2 348.1 162 337.5 149.6 334.3 140.3 333.5 119.7 342.2 126.8 344.4 93.1 351.4 73.6Z
+`
 const LEGS_D = [
   'M60 300 C150 300 170 120 280 120',
   'M280 120 C390 120 400 260 480 240',
@@ -39,12 +48,12 @@ const LOGO_SCALE = 0.9
 const LOGO_SIZE = (DOT_R * 2 * 1553 / 162) * LOGO_SCALE
 const LOGO_TEXT_WIDTH = 320 * LOGO_SCALE
 const LOGO_GROUP_WIDTH = LOGO_SIZE + LOGO_TEXT_WIDTH
-const LOGO_REVEAL_DELAY_MS = 1800
+const LOGO_REVEAL_DELAY_MS = 1000
 const LOGO_REVEAL_MS = 900
 // Coordinates of the red mark in the transparent sf-light.png asset.
 const LOGO_RED_CENTER = { x: 1096 / 1553, y: 791 / 1552 }
 const END = { x: 250, y: 190 } // where the dot settles into the logo's red circle
-const HOLD = 400 // ms paused at each stop
+const HOLD = 200 // ms paused at each stop
 const LEG_MS = 1200 // ms for an average-length leg
 const GHOSTS = 6
 const FINISH_SPEED = 2 // how much faster the route completes once loading is done
@@ -77,6 +86,7 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
   useEffect(() => { if (done && reducedRef.current) onFinishedRef.current?.() }, [done])
 
   const mapRef = useRef<SVGGElement>(null)
+  const mapBackdropRef = useRef<SVGPathElement>(null)
   const dotRef = useRef<SVGEllipseElement>(null)
   const pulseRef = useRef<SVGCircleElement>(null)
   const logoRef = useRef<HTMLDivElement>(null)
@@ -97,12 +107,13 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
 
   useEffect(() => {
     const map = mapRef.current
+    const mapBackdrop = mapBackdropRef.current
     const dot = dotRef.current
     const pulse = pulseRef.current
     const logo = logoRef.current
     const legs = legRefs.current
     const trails = trailRefs.current
-    if (!map || !dot || !pulse || !logo || legs.some(l => !l) || trails.some(t => !t)) return
+    if (!map || !mapBackdrop || !dot || !pulse || !logo || legs.some(l => !l) || trails.some(t => !t)) return
 
     const lens = legs.map(l => l!.getTotalLength())
     const avg = lens.reduce((a, b) => a + b, 0) / lens.length
@@ -128,7 +139,7 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
       })
     }
     const markStops = (upTo: number) => {
-      stopRefs.current.forEach((s, i) => s?.setAttribute('stroke', i <= upTo ? P.red : P.route))
+      stopRefs.current.forEach((s, i) => s?.setAttribute('stroke', i <= upTo ? P.accent : P.route))
     }
     const setStatus = (s: string) => { if (statusRef.current) statusRef.current.textContent = s }
     const ping = (p: Pt, k: number) => {
@@ -145,6 +156,7 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
       reducedRef.current = true
       if (doneRef.current) onFinishedRef.current?.()
       map.setAttribute('opacity', '0')
+      mapBackdrop.style.opacity = '0'
       setDot(END.x, END.y)
       showLogo(1)
       return
@@ -183,6 +195,7 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
           const k = (t - acc) / HOLD
           const sq = Math.sin(Math.min(k * 3, 1) * Math.PI) * 0.25
           map.setAttribute('opacity', '1')
+          mapBackdrop.style.opacity = '1'
           showLogo(0)
           fillTrails(i, 0)
           markStops(i)
@@ -204,6 +217,7 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
           const pop = 1 + Math.sin(b * Math.PI) * 0.18
           const logoOpacity = clamp((q - LOGO_REVEAL_DELAY_MS) / LOGO_REVEAL_MS)
           map.setAttribute('opacity', (1 - clamp(q / 600)).toFixed(2))
+          mapBackdrop.style.opacity = `${1 - logoOpacity}`
           pulse.setAttribute('opacity', '0')
           pushHist({ x, y })
           drawGhosts(q < 1000)
@@ -235,9 +249,9 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
           const rot = (Math.atan2(p2.y - p.y, p2.x - p.x) * 180) / Math.PI
           const v = Math.sin(u * Math.PI) * 0.35
           pulse.setAttribute('opacity', '0')
+          mapBackdrop.style.opacity = '1'
           fillTrails(i, e)
           markStops(i)
-          setStatus(`En route to ${STOPS[i + 1].label.toLowerCase()}`)
           pushHist(p)
           drawGhosts(true)
           setDot(p.x, p.y, 1 + v, 1 - v * 0.6, rot)
@@ -281,18 +295,17 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
         <div className="relative w-full">
           <svg viewBox="0 0 720 380" className="block h-auto w-full" aria-hidden="true">
             <defs>
-              <radialGradient id="route-grid-fade" cx="360" cy="190" r="470" gradientUnits="userSpaceOnUse">
-                <stop offset="45%" stopColor="white" />
+              <linearGradient id="route-map-fade" x1="0" y1="0" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="black" />
+                <stop offset="18%" stopColor="white" />
+                <stop offset="82%" stopColor="white" />
                 <stop offset="100%" stopColor="black" />
-              </radialGradient>
-              <mask id="route-grid-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="380">
-                <rect width="720" height="380" fill="url(#route-grid-fade)" />
+              </linearGradient>
+              <mask id="route-map-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="380">
+                <rect width="720" height="380" fill="url(#route-map-fade)" />
               </mask>
-              <pattern id="route-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M40 0H0V40" fill="none" stroke={P.grid} strokeWidth="1.5" />
-              </pattern>
             </defs>
-            <rect width="720" height="380" fill="url(#route-grid)" mask="url(#route-grid-mask)" opacity="0.14" rx="12" />
+            <path ref={mapBackdropRef} d={PHILIPPINES_D} fill={P.grid} fillOpacity="0.12" stroke={P.grid} strokeOpacity="0.28" strokeWidth="1.5" mask="url(#route-map-mask)" />
 
             <g ref={mapRef}>
               <path d={ROUTE_D} fill="none" stroke={P.route} strokeWidth="4" strokeDasharray="2 12" strokeLinecap="round" />
@@ -348,8 +361,8 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
                 lineHeight: 1.15,
               }}
             >
-              <span className="font-bold tracking-[0.04em]" style={{ color: P.text, fontSize: '15cqw' }}>CEBU</span>
-              <span className="mt-1 font-semibold tracking-[0.02em]" style={{ color: P.red, fontSize: '6.5cqw' }}>WAREHOUSE</span>
+              <span className="font-bold tracking-[0.04em]" style={{ color: P.text, fontSize: '13cqw' }}>CEBU</span>
+              <span className="mt-1 font-semibold tracking-[0.02em]" style={{ color: P.text, fontSize: '5.5cqw' }}>WAREHOUSE</span>
             </div>
           </div>
         </div>
@@ -362,7 +375,7 @@ export function RouteLoadingOverlay({ label, processed, total, done = false, onF
           <span ref={statusRef} className="text-[12px]" style={{ color: P.label }}>{STOPS[0].label}</span>
           {hasCount && (
             <div className="h-1 w-full overflow-hidden rounded-full" style={{ background: P.track }}>
-              <div className="h-full rounded-full" style={{ width: `${pct}%`, background: P.red, transition: `width 260ms ${EASE}` }} />
+              <div className="h-full rounded-full" style={{ width: `${pct}%`, background: P.grid, transition: `width 260ms ${EASE}` }} />
             </div>
           )}
         </div>
