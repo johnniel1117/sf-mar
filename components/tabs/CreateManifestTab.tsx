@@ -7,8 +7,7 @@ import {
 import type { TripManifest, ManifestItem } from '@/lib/services/tripManifestService'
 import { useEffect, useState, useRef } from 'react'
 import React from 'react'
-import { DotLottieReact } from '@lottiefiles/dotlottie-react'
-import forkliftAnimation from './forklift-animation-smooth.json'
+import { RouteLoadingOverlay } from '@/components/RouteLoadingOverlay'
 
 // ── Design tokens ──────────────────────────────────────────────────────────
 // Single source of truth for color, radius, and motion so nothing drifts
@@ -236,50 +235,6 @@ function ManualEntryModal({ isOpen, onClose, onSave, documentNumber, quantity, c
   )
 }
 
-// ── Adding-documents loading overlay (Lottie + blurred backdrop) ──────────────
-
-function AddingDocumentsOverlay({ label }: { label: string }) {
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => setVisible(true))
-    return () => cancelAnimationFrame(raf)
-  }, [])
-
-  return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-      style={{
-        background: 'rgba(13,17,23,0.55)',
-        backdropFilter: 'blur(14px)',
-        WebkitBackdropFilter: 'blur(14px)',
-        opacity: visible ? 1 : 0,
-        transition: TRANSITION_MED,
-      }}
-    >
-      <div
-        className="flex flex-col items-center gap-4"
-        style={{
-          opacity: visible ? 1 : 0,
-          transform: visible ? 'scale(1)' : 'scale(0.94)',
-          transition: TRANSITION_MED,
-        }}
-      >
-        <div style={{ width: 320, height: 320 }}>
-          <DotLottieReact
-            data={forkliftAnimation}
-            loop
-            autoplay
-          />
-        </div>
-        <p className={CX.microLabel} style={{ color: C.textPrimary, letterSpacing: '0.25em' }}>
-          {label}
-        </p>
-      </div>
-    </div>
-  )
-}
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const formatTime12hr = (time: string | undefined): string => {
@@ -333,6 +288,10 @@ export function CreateManifestTab({
   const [inputMode, setInputMode] = useState<'single' | 'mass'>('single')
   const [massInput, setMassInput] = useState<string>('')
   const [isProcessingMass, setIsProcessingMass] = useState(false)
+  const [massProgress, setMassProgress] = useState({ done: 0, total: 0 })
+  // The overlay stays up until its animation finishes, which can be after the work is done.
+  const [showOverlay, setShowOverlay] = useState(false)
+  const pendingToastRef = useRef<{ message: string; type: 'success' | 'error' } | null>(null)
   const [truckerDropdownOpen, setTruckerDropdownOpen] = useState(false)
   const [truckerSearchInput, setTruckerSearchInput] = useState('')
   const truckerDropdownRef = useRef<HTMLDivElement>(null)
@@ -538,9 +497,8 @@ export function CreateManifestTab({
     setManifest({ ...manifest, items: updatedItems })
   }
 
-  const handleProcessMassInput = async () => {
-    if (!massInput.trim() || isProcessingMass) return
-    setIsProcessingMass(true)
+  const handleProcessMassInput = () => {
+    if (!massInput.trim() || isProcessingMass || showOverlay) return
 
     const documentNumbers = massInput
       .split(/[,\n]/)
@@ -548,20 +506,30 @@ export function CreateManifestTab({
       .filter((num) => num.length > 0)
 
     if (documentNumbers.length === 0) {
-      setIsProcessingMass(false)
       if (showToast) showToast('No valid document numbers found', 'error')
       return
     }
 
+    setMassProgress({ done: 0, total: documentNumbers.length })
+    setShowOverlay(true)
+    void processMassDocuments(documentNumbers)
+  }
+
+  const processMassDocuments = async (documentNumbers: string[]) => {
+    if (isProcessingMass) return
+    setIsProcessingMass(true)
     let successCount = 0
     let skipCount = 0
     const failedDocuments: string[] = []
     const newItems: ManifestItem[] = [...manifest.items]
 
     try {
-      for (const docNumber of documentNumbers) {
+      for (const [i, docNumber] of documentNumbers.entries()) {
+        setMassProgress({ done: i, total: documentNumbers.length })
+
         if (newItems.some((item) => item.document_number === docNumber)) {
           skipCount++
+          setMassProgress({ done: i + 1, total: documentNumbers.length })
           continue
         }
 
@@ -573,20 +541,19 @@ export function CreateManifestTab({
 
             if (normalizedShipTo === 'n/a' || normalizedShipTo === 'na' || normalizedShipTo === '') {
               failedDocuments.push(docNumber)
-              continue
+            } else {
+              const newItem: ManifestItem = {
+                item_number: newItems.length + 1,
+                document_number: doc.documentNumber,
+                ship_to_name: doc.shipToName,
+                total_quantity: doc.quantity,
+                actual_qty_dispatch: doc.quantity,
+                actual_qty_by_material: doc.materialCounts,
+                total_cbm: doc.cbm ?? 0,
+              }
+              newItems.push(newItem)
+              successCount++
             }
-
-            const newItem: ManifestItem = {
-              item_number: newItems.length + 1,
-              document_number: doc.documentNumber,
-              ship_to_name: doc.shipToName,
-              total_quantity: doc.quantity,
-              actual_qty_dispatch: doc.quantity,
-              actual_qty_by_material: doc.materialCounts,
-              total_cbm: doc.cbm ?? 0,
-            }
-            newItems.push(newItem)
-            successCount++
           } else {
             failedDocuments.push(docNumber)
           }
@@ -594,8 +561,11 @@ export function CreateManifestTab({
           failedDocuments.push(docNumber)
         }
 
+        setMassProgress({ done: i + 1, total: documentNumbers.length })
         await new Promise((resolve) => setTimeout(resolve, 100))
       }
+
+      setMassProgress({ done: documentNumbers.length, total: documentNumbers.length })
 
       if (successCount > 0) {
         setManifest({ ...manifest, items: newItems })
@@ -608,10 +578,16 @@ export function CreateManifestTab({
       if (skipCount > 0) message += `, ${skipCount} already in list`
       if (failedDocuments.length > 0) message += `, ${failedDocuments.length} not found`
 
-      if (showToast) {
-        showToast(message, successCount > 0 ? 'success' : 'error')
-      }
+      // Shown when the overlay's animation finishes (see handleOverlayFinished)
+      pendingToastRef.current = { message, type: successCount > 0 ? 'success' : 'error' }
     }
+  }
+
+  const handleOverlayFinished = () => {
+    setShowOverlay(false)
+    const pending = pendingToastRef.current
+    pendingToastRef.current = null
+    if (pending && showToast) showToast(pending.message, pending.type)
   }
 
   const getDuration = () => {
@@ -648,7 +624,15 @@ export function CreateManifestTab({
 
   return (
     <div className="h-full flex flex-col">
-      {isProcessingMass && <AddingDocumentsOverlay label={''}  />}
+      {showOverlay && (
+        <RouteLoadingOverlay
+          label="Adding orders"
+          processed={massProgress.done}
+          total={massProgress.total}
+          done={!isProcessingMass}
+          onFinished={handleOverlayFinished}
+        />
+      )}
 
       <ManualEntryModal
         isOpen={showManualEntryModal}
@@ -1438,7 +1422,6 @@ export function CreateManifestTab({
 
                 {manifest.items.map((item) => {
                   const dispatchedQty = item.actual_qty_dispatch ?? item.total_quantity
-                  const isShort = dispatchedQty < item.total_quantity
                   return (
                   <div key={item.item_number}
                     className={`grid gap-x-3 py-3.5 items-center group/row hover:pl-1 ${hasCbm ? 'grid-cols-[1.5rem_1fr_auto_auto_auto_auto]' : 'grid-cols-[1.5rem_1fr_auto_auto_auto]'}`}
