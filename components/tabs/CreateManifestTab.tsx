@@ -159,7 +159,7 @@ function ManualEntryModal({ isOpen, onClose, onSave, documentNumber, quantity, c
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-[6px]"
+            className="p-1.5"
             style={{ color: C.textSub, transition: TRANSITION_FAST }}
             onMouseEnter={e => { e.currentTarget.style.color = C.textPrimary; e.currentTarget.style.background = C.surfaceHover }}
             onMouseLeave={e => { e.currentTarget.style.color = C.textSub; e.currentTarget.style.background = 'transparent' }}
@@ -210,7 +210,7 @@ function ManualEntryModal({ isOpen, onClose, onSave, documentNumber, quantity, c
         <div className="flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 px-4 py-3 font-bold text-xs uppercase tracking-widest rounded-[8px]"
+            className="flex-1 px-4 py-3 font-bold text-xs uppercase tracking-widest"
             style={{ border: `1px solid ${C.border}`, color: C.textSub, transition: TRANSITION_FAST }}
             onMouseEnter={e => { e.currentTarget.style.color = C.textPrimary; e.currentTarget.style.borderColor = C.borderHover }}
             onMouseLeave={e => { e.currentTarget.style.color = C.textSub; e.currentTarget.style.borderColor = C.border }}
@@ -220,7 +220,7 @@ function ManualEntryModal({ isOpen, onClose, onSave, documentNumber, quantity, c
           <button
             onClick={handleSave}
             disabled={!shipToName.trim()}
-            className="flex-1 px-4 py-3 font-bold text-xs uppercase tracking-widest rounded-[8px]"
+            className="flex-1 px-4 py-3 font-bold text-xs uppercase tracking-widest"
             style={{
               background: shipToName.trim() ? C.accent : C.textGhost,
               color: shipToName.trim() ? C.bg : '#fff',
@@ -290,6 +290,7 @@ export function CreateManifestTab({
   const [massInput, setMassInput] = useState<string>('')
   const [isProcessingMass, setIsProcessingMass] = useState(false)
   const [massProgress, setMassProgress] = useState({ done: 0, total: 0 })
+  const [showDeleteAllConfirmation, setShowDeleteAllConfirmation] = useState(false)
   // The overlay stays up until its animation finishes, which can be after the work is done.
   const [showOverlay, setShowOverlay] = useState(false)
   const pendingToastRef = useRef<{ message: string; type: 'success' | 'error' } | null>(null)
@@ -523,19 +524,29 @@ export function CreateManifestTab({
     let skipCount = 0
     const failedDocuments: string[] = []
     const newItems: ManifestItem[] = [...manifest.items]
+    const batchSize = 5
 
     try {
-      for (const [i, docNumber] of documentNumbers.entries()) {
-        setMassProgress({ done: i, total: documentNumbers.length })
+      for (let offset = 0; offset < documentNumbers.length; offset += batchSize) {
+        const batch = documentNumbers.slice(offset, offset + batchSize)
+        const batchResults = await Promise.all(batch.map(async (docNumber) => {
+          if (newItems.some((item) => item.document_number === docNumber)) {
+            return { docNumber, skipped: true, results: null }
+          }
 
-        if (newItems.some((item) => item.document_number === docNumber)) {
-          skipCount++
-          setMassProgress({ done: i + 1, total: documentNumbers.length })
-          continue
-        }
+          try {
+            return { docNumber, skipped: false, results: await searchDocument(docNumber) }
+          } catch {
+            return { docNumber, skipped: false, results: null }
+          }
+        }))
 
-        try {
-          const results = await searchDocument(docNumber)
+        for (const { docNumber, skipped, results } of batchResults) {
+          if (skipped || newItems.some((item) => item.document_number === docNumber)) {
+            skipCount++
+            continue
+          }
+
           if (results && results.length > 0) {
             const doc = results[0]
             const normalizedShipTo = (doc.shipToName || '').trim().toLowerCase()
@@ -558,12 +569,9 @@ export function CreateManifestTab({
           } else {
             failedDocuments.push(docNumber)
           }
-        } catch {
-          failedDocuments.push(docNumber)
         }
 
-        setMassProgress({ done: i + 1, total: documentNumbers.length })
-        await new Promise((resolve) => setTimeout(resolve, 100))
+        setMassProgress({ done: offset + batch.length, total: documentNumbers.length })
       }
 
       setMassProgress({ done: documentNumbers.length, total: documentNumbers.length })
@@ -589,6 +597,21 @@ export function CreateManifestTab({
     const pending = pendingToastRef.current
     pendingToastRef.current = null
     if (pending && showToast) showToast(pending.message, pending.type)
+  }
+
+  const handleDeleteAllOrders = () => {
+    if (manifest.items.length === 0 || isProcessingMass) return
+    setShowDeleteAllConfirmation(true)
+  }
+
+  const confirmDeleteAllOrders = () => {
+    if (manifest.items.length === 0) {
+      setShowDeleteAllConfirmation(false)
+      return
+    }
+    setManifest({ ...manifest, items: [] })
+    setShowDeleteAllConfirmation(false)
+    if (showToast) showToast('All orders removed from manifest', 'success')
   }
 
   const getDuration = () => {
@@ -643,6 +666,49 @@ export function CreateManifestTab({
         quantity={pendingDocument?.quantity || 0}
         cbm={pendingDocument?.cbm}
       />
+
+      {showDeleteAllConfirmation && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(10px)' }}>
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-all-orders-title"
+            aria-describedby="delete-all-orders-description"
+            className="w-full max-w-sm overflow-hidden rounded-2xl shadow-2xl"
+            style={{ background: '#161B22', border: '1px solid #30363D', boxShadow: '0 32px 64px rgba(0,0,0,0.5)' }}
+          >
+            <div className="px-7 pt-7 pb-5" style={{ borderBottom: '1px solid #21262D' }}>
+              <div>
+                {/* <p className="text-[10px] uppercase tracking-[0.25em] font-bold mb-1.5" style={{ color: '#C1F85C' }}>Delete</p> */}
+                <h3 id="delete-all-orders-title" className="text-xl tracking-tight leading-none" style={{ color: '#C9D1D9' }}>Delete all orders?</h3>
+              </div>
+            </div>
+            <p id="delete-all-orders-description" className="px-7 py-5 text-sm" style={{ color: '#B1BAC4' }}>
+              Remove all {manifest.items.length} orders from this manifest?
+            </p>
+            <div className="flex gap-3 px-7 py-5" style={{ borderTop: '1px solid #21262D' }}>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setShowDeleteAllConfirmation(false)}
+                className="flex-1 px-4 py-2.5 border text-[10px] font-bold uppercase tracking-widest transition-all"
+                style={{ borderColor: '#30363D', color: '#B1BAC4' }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = '#8B949E'; e.currentTarget.style.color = '#C9D1D9' }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = '#30363D'; e.currentTarget.style.color = '#B1BAC4' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteAllOrders}
+                className="flex-1 px-4 py-2.5 bg-[#F85149] text-white text-[10px] font-bold uppercase tracking-widest hover:opacity-80 transition-all"
+              >
+                Delete All
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Outer card — fills parent height, header/nav pinned, body scrolls */}
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl" style={{ background: C.bg, border: `1px solid ${C.border}` }}>
@@ -1048,7 +1114,7 @@ export function CreateManifestTab({
                         transition: TRANSITION_FAST,
                       }}
                     >
-                      Mass Input
+                      Multiple
                     </button>
                   </div>
                 </div>
@@ -1151,7 +1217,7 @@ export function CreateManifestTab({
                       <button
                         onClick={handleProcessMassInput}
                         disabled={!massInput.trim() || isProcessingMass}
-                        className="flex-1 px-4 py-3 font-bold text-xs uppercase tracking-widest rounded-[8px]"
+                        className="flex-1 px-4 py-3 font-bold text-xs uppercase tracking-widest"
                         style={{
                           background: !massInput.trim() || isProcessingMass ? C.textGhost : C.accent,
                           color: !massInput.trim() || isProcessingMass ? '#fff' : C.bg,
@@ -1171,7 +1237,7 @@ export function CreateManifestTab({
                       <button
                         onClick={() => setMassInput('')}
                         disabled={isProcessingMass}
-                        className="px-4 py-3 font-bold text-xs uppercase tracking-widest rounded-[8px]"
+                        className="px-4 py-3 font-bold text-xs uppercase tracking-widest"
                         style={{
                           border: `1px solid ${C.border}`,
                           color: isProcessingMass ? C.textGhost : C.textSub,
@@ -1237,6 +1303,22 @@ export function CreateManifestTab({
                     <p className="text-[11px] mt-1" style={{ color: C.textMuted }}>Expected is the order quantity. Dispatched is what will be recorded.</p>
                   </div>
                   <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleDeleteAllOrders}
+                      disabled={totalDocuments === 0 || isProcessingMass}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider"
+                      style={{
+                        background: totalDocuments > 0 && !isProcessingMass ? '#F85149' : C.surfaceHover,
+                        border: `1px solid ${totalDocuments > 0 && !isProcessingMass ? '#F85149' : C.border}`,
+                        color: totalDocuments > 0 && !isProcessingMass ? '#FFFFFF' : C.textGhost,
+                        cursor: totalDocuments > 0 && !isProcessingMass ? 'pointer' : 'not-allowed',
+                        transition: TRANSITION_FAST,
+                      }}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Delete All
+                    </button>
                     {hasCbm && (
                       <span className="text-[10px]" style={{ color: C.textMuted }}>
                         CBM: <span className="font-semibold tabular-nums" style={{ color: C.amber }}>{totalCbm.toFixed(4)}</span>
@@ -1307,7 +1389,7 @@ export function CreateManifestTab({
                         </div>
                         <button
                           onClick={() => removeItem(idx)}
-                          className="p-1.5 flex-shrink-0 touch-manipulation rounded-[6px]"
+                          className="p-1.5 flex-shrink-0 touch-manipulation"
                           style={{ color: C.textGhost, transition: TRANSITION_FAST }}
                           onMouseEnter={e => { e.currentTarget.style.color = C.accent; e.currentTarget.style.background = C.accentBg }}
                           onMouseLeave={e => { e.currentTarget.style.color = C.textGhost; e.currentTarget.style.background = 'transparent' }}
@@ -1471,7 +1553,7 @@ export function CreateManifestTab({
           <button
             onClick={() => currentStep > 1 && setCurrentStep((currentStep - 1) as 1 | 2 | 3)}
             disabled={currentStep === 1}
-            className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 font-bold text-xs uppercase tracking-widest rounded-[8px]"
+            className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 font-bold text-xs uppercase tracking-widest"
             style={{
               border: `1px solid ${C.border}`,
               color: currentStep === 1 ? C.textGhost : C.textSub,
@@ -1492,7 +1574,7 @@ export function CreateManifestTab({
                 setCurrentStep((currentStep + 1) as 1 | 2 | 3)
               }}
               disabled={(currentStep === 1 && !canProceedToStep2()) || (currentStep === 2 && !canProceedToStep3())}
-              className="inline-flex items-center justify-center gap-1.5 px-5 sm:px-6 py-2.5 font-bold text-xs uppercase tracking-widest rounded-[8px]"
+              className="inline-flex items-center justify-center gap-1.5 px-5 sm:px-6 py-2.5 font-bold text-xs uppercase tracking-widest"
               style={{
                 background: C.amber,
                 color: C.bg,
@@ -1506,13 +1588,13 @@ export function CreateManifestTab({
           ) : (
             <div className="flex gap-2 sm:gap-3">
               <button onClick={resetForm}
-                className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 font-bold text-xs uppercase tracking-widest rounded-[8px]"
+                className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 font-bold text-xs uppercase tracking-widest"
                 style={{ border: `1px solid ${C.border}`, color: C.textSub, transition: TRANSITION_FAST }}>
                 <X className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Clear</span>
               </button>
               <button onClick={saveManifest} disabled={isLoading}
-                className="inline-flex items-center justify-center gap-1.5 px-5 sm:px-6 py-2.5 font-bold text-xs uppercase tracking-widest rounded-[8px]"
+                className="inline-flex items-center justify-center gap-1.5 px-5 sm:px-6 py-2.5 font-bold text-xs uppercase tracking-widest"
                 style={{
                   background: isEditMode ? C.edit : C.accent,
                   color: isEditMode ? '#fff' : C.bg,

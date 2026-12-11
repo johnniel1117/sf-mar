@@ -2,10 +2,28 @@
 
 import { useEffect, useRef } from 'react'
 import {
-  X, Truck, User, Hash, Clock, Package, MessageSquare,
+  Truck, User, Hash, Clock, Package, MessageSquare,
   Edit, Download, FileText
 } from 'lucide-react'
 import type { TripManifest } from '@/lib/services/tripManifestService'
+
+const C = {
+  bg: '#0D1117',
+  surface: '#161B22',
+  surfaceHover: '#21262D',
+  border: '#30363D',
+  divider: '#21262D',
+  accent: '#9d7bf8',
+  accentHover: '#b39eff',
+  accentBg: 'rgba(157,123,248,0.08)',
+  accentBorder: 'rgba(157,123,248,0.30)',
+  lime: '#C1F85C',
+  textPrimary: '#C9D1D9',
+  textSilver: '#B1BAC4',
+  textSub: '#8B949E',
+  textMuted: '#6E7681',
+  textGhost: '#484F58',
+}
 
 interface ViewManifestModalProps {
   isOpen: boolean
@@ -61,54 +79,48 @@ export function ViewManifestModal({ isOpen, manifest, onClose, onEdit, onDownloa
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0D1117]/80 backdrop-blur-md"
+      className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-md"
+      style={{ background: 'rgba(13,17,23,0.80)' }}
       onClick={(e) => { if (e.target === overlayRef.current) onClose() }}
     >
-      <div className="relative w-full sm:max-w-2xl bg-[#0D1117] sm:rounded-2xl shadow-2xl border border-[#1a1a1a] flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden rounded-t-2xl">
+      <div
+        className="relative w-full sm:max-w-2xl sm:rounded-2xl shadow-2xl border flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden rounded-t-2xl"
+        style={{ background: C.bg, borderColor: C.border }}
+      >
 
         {/* ── Header ── */}
-        <div className="flex-shrink-0 px-6 sm:px-8 pt-7 pb-6 border-b border-[#1a1a1a]">
-
-          {/* Close */}
-          <div className="flex justify-end mb-5">
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-[#0a0a0a] text-[#9A9A9A] hover:text-white transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+        <div className="flex-shrink-0 px-6 sm:px-8 pt-7 pb-6 border-b" style={{ borderColor: C.divider }}>
 
           {/* Eyebrow + manifest number — landing hero style */}
-          <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-yellow-600  mb-2">
+          <p className="text-[10px] uppercase tracking-[0.25em] font-bold mb-2" style={{ color: C.lime }}>
             Trip Manifest
           </p>
-          <h2 className="text-[clamp(1.4rem,4vw,2.2rem)] font-[#0D1117] text-white leading-[0.93] tracking-tight mb-1.5">
+          <h2 className="text-[clamp(1.4rem,4vw,2.2rem)] leading-[0.93] tracking-tight mb-1.5" style={{ color: C.textPrimary }}>
             {manifestId}
           </h2>
-          <p className="text-[11px]  text-[#9A9A9A] uppercase tracking-widest">{manifestDate}</p>
+          <p className="text-[11px] uppercase tracking-widest" style={{ color: C.textSilver }}>{manifestDate}</p>
 
           {/* Stats strip — landing hero style */}
           <div className="flex items-center gap-6 sm:gap-8 mt-6">
             <div>
-              <p className="text-[10px]  uppercase tracking-widest text-[#9A9A9A] mb-1">Documents</p>
-              <p className="text-3xl font-[#0D1117] text-white tabular-nums leading-none">
+              <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: C.textSilver }}>Documents</p>
+              <p className="text-3xl tabular-nums leading-none" style={{ color: C.textPrimary }}>
                 {String(totalDocs).padStart(2, '0')}
               </p>
             </div>
-            <div className="w-px h-10 bg-[#1a1a1a]" />
+            <div className="w-px h-10" style={{ background: C.divider }} />
             <div>
-              <p className="text-[10px]  uppercase tracking-widest text-[#9A9A9A] mb-1">Total Qty</p>
-              <p className="text-3xl font-[#0D1117] text-white tabular-nums leading-none">
+              <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: C.textSilver }}>Total Qty</p>
+              <p className="text-3xl tabular-nums leading-none" style={{ color: C.textPrimary }}>
                 {totalQty >= 1000 ? `${(totalQty / 1000).toFixed(1)}k` : totalQty}
               </p>
             </div>
             {duration && (
               <>
-                <div className="w-px h-10 bg-[#1a1a1a]" />
+                <div className="w-px h-10" style={{ background: C.divider }} />
                 <div>
-                  <p className="text-[10px]  uppercase tracking-widest text-[#9A9A9A] mb-1">Duration</p>
-                  <p className="text-3xl font-[#0D1117] text-[#C1F85C] tabular-nums leading-none">{duration}</p>
+                  <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: C.textSilver }}>Duration</p>
+                  <p className="text-3xl tabular-nums leading-none" style={{ color: C.lime }}>{duration}</p>
                 </div>
               </>
             )}
@@ -118,13 +130,19 @@ export function ViewManifestModal({ isOpen, manifest, onClose, onEdit, onDownloa
           <div className="flex items-center gap-2.5 mt-6">
             <button
               onClick={() => { onEdit(manifest); onClose() }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#9d7bf8] text-white text-[11px] font-[#0D1117] uppercase tracking-widest hover:bg-[#b39eff] transition-all shadow-lg shadow-[#9d7bf8]/20"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-[11px] font-bold uppercase tracking-widest transition-all"
+              style={{ background: '#FFFFFF', color: C.bg }}
+              onMouseEnter={e => { e.currentTarget.style.background = '#E5E7EB' }}
+              onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF' }}
             >
               <Edit className="w-3.5 h-3.5" /> Edit
             </button>
             <button
               onClick={() => onDownloadPDF(manifest)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#1a1a1a] text-[#9A9A9A] text-[11px] font-bold uppercase tracking-widest hover:border-[#3E3E3E] hover:text-white transition-all"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-[11px] font-bold uppercase tracking-widest transition-all"
+              style={{ background: C.lime, color: C.bg }}
+              onMouseEnter={e => { e.currentTarget.style.background = '#D0FF73' }}
+              onMouseLeave={e => { e.currentTarget.style.background = C.lime }}
             >
               <Download className="w-3.5 h-3.5" /> Download
             </button>
@@ -135,11 +153,11 @@ export function ViewManifestModal({ isOpen, manifest, onClose, onEdit, onDownloa
         <div className="flex-1 overflow-y-auto min-h-0">
 
           {/* Trip details — landing services-list style */}
-          <div className="px-6 sm:px-8 py-6 border-b border-[#1a1a1a]">
-            <p className="text-[10px]  uppercase tracking-[0.25em] font-bold text-[#9A9A9A] mb-5">
+          <div className="px-6 sm:px-8 py-6 border-b" style={{ borderColor: C.divider }}>
+            <p className="text-[10px] uppercase tracking-[0.25em] font-bold mb-5" style={{ color: C.textSilver }}>
               Trip Details
             </p>
-            <div className="divide-y divide-[#1a1a1a]">
+            <div style={{ borderTop: `1px solid ${C.divider}` }}>
               {[
                 { label: 'Driver',      value: manifest.driver_name  || '—', icon: User  },
                 { label: 'Plate No.',   value: manifest.plate_no     || '—', icon: Hash  },
@@ -148,12 +166,14 @@ export function ViewManifestModal({ isOpen, manifest, onClose, onEdit, onDownloa
                 { label: 'Time Start',  value: formatTime12hr(manifest.time_start), icon: Clock },
                 { label: 'Time End',    value: formatTime12hr(manifest.time_end),   icon: Clock },
               ].map(({ label, value, icon: Icon }) => (
-                <div key={label}
+                <div
+                  key={label}
                   className="flex items-center gap-5 sm:gap-6 py-3.5 group transition-all duration-200 hover:pl-1.5"
+                  style={{ borderBottom: `1px solid ${C.divider}` }}
                 >
-                  <Icon className="w-4 h-4 text-[#5A5A5A] group-hover:text-[#9d7bf8] transition-colors flex-shrink-0" strokeWidth={1.5} />
-                  <span className="text-[11px]  uppercase tracking-[0.15em] text-[#9A9A9A] w-20 flex-shrink-0">{label}</span>
-                  <span className="font-[#0D1117] text-[#D0D0D0] text-sm group-hover:text-white transition-colors">{value}</span>
+                  <Icon className="w-4 h-4 flex-shrink-0 transition-colors" style={{ color: C.textMuted }} strokeWidth={1.5} />
+                  <span className="text-[11px] uppercase tracking-[0.15em] w-20 flex-shrink-0" style={{ color: C.textSilver }}>{label}</span>
+                  <span className="text-sm transition-colors" style={{ color: C.textPrimary }}>{value}</span>
                 </div>
               ))}
             </div>
@@ -161,15 +181,15 @@ export function ViewManifestModal({ isOpen, manifest, onClose, onEdit, onDownloa
 
           {/* Remarks section — NEW */}
           {manifest.remarks && (
-            <div className="px-6 sm:px-8 py-6 border-b border-[#1a1a1a]">
+            <div className="px-6 sm:px-8 py-6 border-b" style={{ borderColor: C.divider }}>
               <div className="flex items-center gap-2 mb-4">
-                <MessageSquare className="w-4 h-4 text-[#9d7bf8]" />
-                <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-[#9A9A9A]">
+                <MessageSquare className="w-4 h-4" style={{ color: C.accent }} />
+                <p className="text-[10px] uppercase tracking-[0.25em] font-bold" style={{ color: C.textSilver }}>
                   NOTE
                 </p>
               </div>
-              <div className="p-4 rounded-lg bg-[#161B22] border border-[#1a1a1a]">
-                <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#D0D0D0]">
+              <div className="p-4 rounded-lg border" style={{ background: C.surface, borderColor: C.border }}>
+                <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: C.textPrimary }}>
                   {manifest.remarks}
                 </p>
               </div>
@@ -179,48 +199,49 @@ export function ViewManifestModal({ isOpen, manifest, onClose, onEdit, onDownloa
           {/* Documents list — landing services-list style */}
           <div className="px-6 sm:px-8 py-6">
             <div className="flex items-center justify-between mb-5">
-              <p className="text-[10px]  uppercase tracking-[0.25em] font-bold text-[#9A9A9A]">
+              <p className="text-[10px] uppercase tracking-[0.25em] font-bold" style={{ color: C.textSilver }}>
                 Documents
               </p>
-              <span className="text-[10px]  text-[#9A9A9A]">
+              <span className="text-[10px]" style={{ color: C.textSilver }}>
                 {totalDocs} doc{totalDocs !== 1 ? 's' : ''}
               </span>
             </div>
 
             {totalDocs === 0 ? (
-              <div className="py-12 text-center border border-dashed border-[#1a1a1a] rounded-xl">
-                <Package className="w-8 h-8 text-[#1a1a1a] mx-auto mb-3" />
-                <p className="text-[#5A5A5A] font-[#0D1117] text-sm uppercase tracking-widest">No documents</p>
+              <div className="py-12 text-center border border-dashed rounded-xl" style={{ borderColor: C.border }}>
+                <Package className="w-8 h-8 mx-auto mb-3" style={{ color: C.textGhost }} />
+                <p className="text-sm uppercase tracking-widest" style={{ color: C.textMuted }}>No documents</p>
               </div>
             ) : (
               <>
                 {/* Column headers */}
-                <div className="grid grid-cols-[2rem_1fr_auto_auto] gap-3 pb-2.5 text-[10px]  uppercase tracking-[0.15em] text-[#5A5A5A] border-b border-[#1a1a1a] mb-0">
+                <div className="grid grid-cols-[2rem_1fr_auto_auto] gap-3 pb-2.5 text-[10px] uppercase tracking-[0.15em] border-b mb-0" style={{ color: C.textMuted, borderColor: C.divider }}>
                   <span>#</span>
                   <span>Ship To</span>
                   <span className="hidden sm:block">DN/TRA</span>
                   <span className="text-right">Qty</span>
                 </div>
 
-                <div className="divide-y divide-[#1a1a1a]">
+                <div style={{ borderBottom: `1px solid ${C.divider}` }}>
                   {manifest.items!.map((item, idx) => (
                     <div key={idx}
                       className="grid grid-cols-[2rem_1fr_auto_auto] gap-3 py-3.5 group transition-all duration-200 hover:pl-1 items-center"
+                      style={{ borderBottom: `1px solid ${C.divider}` }}
                     >
-                      <span className="text-[11px]  font-bold text-[#5A5A5A] group-hover:text-[#9d7bf8] transition-colors">
+                      <span className="text-[11px] font-bold transition-colors" style={{ color: C.textGhost }}>
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <div className="min-w-0">
-                        <p className="font-[#0D1117] text-[#D0D0D0] text-sm truncate group-hover:text-white transition-colors">
+                        <p className="text-sm truncate transition-colors" style={{ color: C.textPrimary }}>
                           {item.ship_to_name || '—'}
                         </p>
                         {/* DN visible on mobile under ship-to */}
-                        <p className="text-[11px]  text-[#9A9A9A] mt-0.5 sm:hidden">{item.document_number || '—'}</p>
+                        <p className="text-[11px] mt-0.5 sm:hidden" style={{ color: C.textSilver }}>{item.document_number || '—'}</p>
                       </div>
-                      <span className="hidden sm:block text-[11px]  text-[#9A9A9A] text-right flex-shrink-0">
+                      <span className="hidden sm:block text-[11px] text-right flex-shrink-0" style={{ color: C.textSilver }}>
                         {item.document_number || '—'}
                       </span>
-                      <span className="text-sm font-[#0D1117] text-[#9d7bf8] tabular-nums text-right flex-shrink-0">
+                      <span className="text-sm tabular-nums text-right flex-shrink-0" style={{ color: C.accent }}>
                         ×{item.total_quantity ?? 0}
                       </span>
                     </div>
@@ -228,12 +249,12 @@ export function ViewManifestModal({ isOpen, manifest, onClose, onEdit, onDownloa
                 </div>
 
                 {/* Footer total */}
-                <div className="flex items-center justify-between mt-4 pt-4 border-t border-[#1a1a1a]">
-                  <span className="text-[10px]  uppercase tracking-[0.2em] text-[#9A9A9A]">
+                <div className="flex items-center justify-between mt-4 pt-4 border-t" style={{ borderColor: C.divider }}>
+                  <span className="text-[10px] uppercase tracking-[0.2em]" style={{ color: C.textSilver }}>
                     {totalDocs} document{totalDocs !== 1 ? 's' : ''}
                   </span>
-                  <span className="text-[10px]  font-[#0D1117] text-white tabular-nums">
-                    Total: <span className="text-[#9d7bf8]">{totalQty}</span>
+                  <span className="text-[10px] tabular-nums" style={{ color: C.textPrimary }}>
+                    Total: <span style={{ color: C.lime }}>{totalQty}</span>
                   </span>
                 </div>
               </>
@@ -241,9 +262,9 @@ export function ViewManifestModal({ isOpen, manifest, onClose, onEdit, onDownloa
           </div>
 
           {/* Footer — landing style */}
-          <div className="border-t border-[#1a1a1a] mx-6 sm:mx-8 py-4 flex items-center justify-between mb-2">
-            <p className="text-[11px] text-[#1a1a1a] ">SF Express · Cebu Warehouse</p>
-            <p className="text-[11px] text-[#1a1a1a] ">{new Date().getFullYear()}</p>
+          <div className="border-t mx-6 sm:mx-8 py-4 flex items-center justify-between mb-2" style={{ borderColor: C.divider }}>
+            <p className="text-[11px]" style={{ color: C.textMuted }}>SF Express · Cebu Warehouse</p>
+            <p className="text-[11px]" style={{ color: C.textMuted }}>{new Date().getFullYear()}</p>
           </div>
         </div>
       </div>

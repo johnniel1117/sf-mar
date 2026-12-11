@@ -332,12 +332,12 @@ export default function TripManifestForm({ role }: { role?: string }) {
   } = useTripManifest()
 
   const [showDownloadModal, setShowDownloadModal]             = useState(false)
-  const [selectedDownloadType, setSelectedDownloadType]       = useState<DownloadType>('both')
+  const [selectedDownloadType, setSelectedDownloadType]       = useState<DownloadType>('pdf-detailed')
   const [pendingManifestForDownload, setPendingManifestForDownload] = useState<TripManifest | null>(null)
 
   const openDownloadModal = (m: TripManifest) => {
     setPendingManifestForDownload(m)
-    setSelectedDownloadType('both')
+    setSelectedDownloadType('pdf-detailed')
     setShowDownloadModal(true)
   }
 
@@ -441,7 +441,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
     }
 
     setPendingManifestForDownload(null)
-    setSelectedDownloadType('both')
+    setSelectedDownloadType('pdf-detailed')
   }
 
   useEffect(() => {
@@ -887,7 +887,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
         onClose={() => {
           setShowDownloadModal(false)
           setPendingManifestForDownload(null)
-          setSelectedDownloadType('both')
+          setSelectedDownloadType('pdf-detailed')
         }}
       />
 
