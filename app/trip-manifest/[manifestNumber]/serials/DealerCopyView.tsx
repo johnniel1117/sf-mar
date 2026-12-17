@@ -1,7 +1,6 @@
 'use client'
 
-import { getCategoryFromBinCode } from '@/components/CategoryMapping'
-import { MATCODE_CBM_MAP } from '@/lib/category-mapping'
+import { getCategoryFromBinCode, MATCODE_CBM_MAP } from '@/lib/category-mapping'
 
 import type { SerialEntry } from '@/lib/utils/tripManifestPdfGenerator'
 import BarcodeSVG from './BarcodeSVG' 
@@ -16,9 +15,20 @@ export interface DNGroup {
   totalQuantity?: number
 }
 
-const getCBMFromMatcode = (code: string): number | null => {
+type MaterialMappingLookup = Record<string, { category: string; cbm: number | null }>
+
+const getCBMFromMatcode = (
+  code: string,
+  mappings: MaterialMappingLookup,
+  mappingsLoaded: boolean,
+): number | null => {
   if (!code) return null
-  return MATCODE_CBM_MAP[code] ?? MATCODE_CBM_MAP[code.toUpperCase()] ?? null
+  const normalizedCode = code.toUpperCase()
+  if (Object.prototype.hasOwnProperty.call(mappings, normalizedCode)) {
+    return mappings[normalizedCode].cbm
+  }
+  if (mappingsLoaded) return null
+  return MATCODE_CBM_MAP[code] ?? MATCODE_CBM_MAP[normalizedCode] ?? null
 }
 
 function formatDateShort(): string {
@@ -36,9 +46,13 @@ function isBracketSerial(serial: SerialEntry): boolean {
 export default function DealerCopyView({
   manifestNumber,
   groups,
+  materialMappings = {},
+  materialMappingsLoaded = false,
 }: {
   manifestNumber: string
   groups: DNGroup[]
+  materialMappings?: MaterialMappingLookup
+  materialMappingsLoaded?: boolean
 }) {
   return (
     <div style={{ backgroundColor: '#0D1117', minHeight: '100vh' }}>
@@ -92,7 +106,7 @@ export default function DealerCopyView({
             ? group.totalQuantity
             : rows.length
           const totalCbm = rows.reduce((s, r) => {
-            const c = getCBMFromMatcode(r.materialCode)
+            const c = getCBMFromMatcode(r.materialCode, materialMappings, materialMappingsLoaded)
             return c != null ? s + c : s
           }, 0)
 
@@ -141,11 +155,12 @@ export default function DealerCopyView({
                 </thead>
                 <tbody>
                   {rows.map((r, idx) => {
-                    const cbm = getCBMFromMatcode(r.materialCode)
+                    const cbm = getCBMFromMatcode(r.materialCode, materialMappings, materialMappingsLoaded)
+                    const mapping = materialMappings[r.materialCode.toUpperCase()]
                     return (
                       <tr key={idx}>
                         <td className="p-1.5 text-center" style={{ border: '1px solid #000' }}>{idx + 1}</td>
-                        <td className="p-1.5 text-center" style={{ border: '1px solid #000' }}>{getCategoryFromBinCode(r.barcode).toUpperCase()}</td>
+                        <td className="p-1.5 text-center" style={{ border: '1px solid #000' }}>{(mapping?.category ?? getCategoryFromBinCode(r.barcode, materialMappingsLoaded)).toUpperCase()}</td>
                         <td className="p-1.5 text-center" style={{ border: '1px solid #000' }}>{r.materialDesc || r.materialCode}</td>
                         <td className="p-1.5 text-center font-bold" style={{ border: '1px solid #000' }}>{r.barcode}</td>
                         <td className="p-1.5 text-center" style={{ border: '1px solid #000' }}>{cbm != null ? cbm : '—'}</td>

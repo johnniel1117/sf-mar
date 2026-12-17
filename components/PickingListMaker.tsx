@@ -8,7 +8,8 @@ import {
   X, ChevronRight, FileSpreadsheet, MapPin, Hash, ClipboardList,
 } from 'lucide-react'
 import Link from 'next/link'
-import { getMaterialInfoFromMatcode } from '@/lib/category-mapping'
+import type { MaterialInfo } from '@/lib/category-mapping'
+import { useMaterialMappings } from '@/hooks/useMaterialMappings'
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
 const C = {
@@ -59,6 +60,7 @@ interface DNRefEntry {
 }
 
 type DNRefMap = Record<string, DNRefEntry>
+type MaterialInfoLookup = (matcode: string) => MaterialInfo
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -246,7 +248,12 @@ const SUMMARY_STYLES = `
 
 // ── Summary sheet HTML builder ────────────────────────────────────────────────
 
-function buildSummaryHtml(entries: DNRefEntry[], printTime: string, area: string): string {
+function buildSummaryHtml(
+  entries: DNRefEntry[],
+  printTime: string,
+  area: string,
+  getMaterialInfo: MaterialInfoLookup,
+): string {
   const grandTotal = entries.reduce((s, e) => s + e.items.reduce((ss, i) => ss + i.quantity, 0), 0)
   const totalDNs   = entries.length
   const totalLines = entries.reduce((s, e) => s + e.items.length, 0)
@@ -257,7 +264,7 @@ function buildSummaryHtml(entries: DNRefEntry[], printTime: string, area: string
     const entryArea = area || entry.area || ''
 
     const itemRowsHtml = entry.items.map((item, idx) => {
-      const category = getMaterialInfoFromMatcode(item.materialCode).category
+      const category = getMaterialInfo(item.materialCode).category
       return `
         <tr class="item-row ${idx % 2 === 0 ? 'even' : 'odd'}">
           <td class="matcode">${item.materialCode}</td>
@@ -346,23 +353,33 @@ function buildSummaryHtml(entries: DNRefEntry[], printTime: string, area: string
   </div>`
 }
 
-function printSummarySheet(entries: DNRefEntry[], printTime: string, area: string): void {
+function printSummarySheet(
+  entries: DNRefEntry[],
+  printTime: string,
+  area: string,
+  getMaterialInfo: MaterialInfoLookup,
+): void {
   const win = window.open('', '', 'width=1000,height=800')
   if (!win) return
-  win.document.write(`<!DOCTYPE html><html><head><title>Pull-Out Summary</title><style>${SUMMARY_STYLES}</style></head><body>${buildSummaryHtml(entries, printTime, area)}</body></html>`)
+  win.document.write(`<!DOCTYPE html><html><head><title>Pull-Out Summary</title><style>${SUMMARY_STYLES}</style></head><body>${buildSummaryHtml(entries, printTime, area, getMaterialInfo)}</body></html>`)
   win.document.close()
   setTimeout(() => win.print(), 400)
 }
 
 // ── Individual picking list builders ─────────────────────────────────────────
 
-function buildPageHtml(entry: DNRefEntry, printTime: string, area: string): string {
+function buildPageHtml(
+  entry: DNRefEntry,
+  printTime: string,
+  area: string,
+  getMaterialInfo: MaterialInfoLookup,
+): string {
   const items    = entry.items
   const totalQty = items.reduce((s, i) => s + i.quantity, 0)
   const areaLabel = area || entry.area || 'N/A'
 
   const rowsHtml = items.map(item => {
-    const category = getMaterialInfoFromMatcode(item.materialCode).category
+    const category = getMaterialInfo(item.materialCode).category
     return `
     <tr>
       <td class="col-matcode">${item.materialCode}</td>
@@ -422,18 +439,28 @@ function buildPageHtml(entry: DNRefEntry, printTime: string, area: string): stri
   </div>`
 }
 
-function printPickingList(entry: DNRefEntry, printTime: string, area: string = ''): void {
+function printPickingList(
+  entry: DNRefEntry,
+  printTime: string,
+  area: string,
+  getMaterialInfo: MaterialInfoLookup,
+): void {
   const win = window.open('', '', 'width=1000,height=800')
   if (!win) return
-  win.document.write(`<!DOCTYPE html><html><head><title>Picking List - ${entry.dnNo}</title><style>${PDF_STYLES}</style></head><body>${buildPageHtml(entry, printTime, area)}</body></html>`)
+  win.document.write(`<!DOCTYPE html><html><head><title>Picking List - ${entry.dnNo}</title><style>${PDF_STYLES}</style></head><body>${buildPageHtml(entry, printTime, area, getMaterialInfo)}</body></html>`)
   win.document.close()
   setTimeout(() => win.print(), 400)
 }
 
-function printAllPickingLists(entries: DNRefEntry[], printTime: string, area: string = ''): void {
+function printAllPickingLists(
+  entries: DNRefEntry[],
+  printTime: string,
+  area: string,
+  getMaterialInfo: MaterialInfoLookup,
+): void {
   const pages = entries.map((entry, i) => {
     const isLast = i === entries.length - 1
-    return `<div style="${isLast ? '' : 'page-break-after:always'}">${buildPageHtml(entry, printTime, area)}</div>`
+    return `<div style="${isLast ? '' : 'page-break-after:always'}">${buildPageHtml(entry, printTime, area, getMaterialInfo)}</div>`
   }).join('\n')
   const win = window.open('', '', 'width=1000,height=800')
   if (!win) return
@@ -630,6 +657,7 @@ function SummaryPreview({ entries, onClose, onPrint }: {
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export function PickingListMaker() {
+  const { getMaterialInfo } = useMaterialMappings()
   const [dnInfoMap,      setDnInfoMap]      = useState<DNRefMap | null>(null)
   const [dnInfoFile,     setDnInfoFile]     = useState<string | null>(null)
   const [dnInput,        setDnInput]        = useState('')
@@ -747,7 +775,7 @@ export function PickingListMaker() {
           entries={selectedEntries}
           onClose={() => setShowSummary(false)}
           onPrint={() => {
-            printSummarySheet(selectedEntries, printTime, printArea)
+            printSummarySheet(selectedEntries, printTime, printArea, getMaterialInfo)
             setShowSummary(false)
           }}
         />
@@ -801,7 +829,7 @@ export function PickingListMaker() {
                     <span className="hidden sm:inline">Summary</span>
                   </button>
                   <button
-                    onClick={() => { const toPrint = matchedDNs.filter(dn => selected.has(dn.rawDN)); if (toPrint.length) printAllPickingLists(toPrint, printTime, printArea) }}
+                    onClick={() => { const toPrint = matchedDNs.filter(dn => selected.has(dn.rawDN)); if (toPrint.length) printAllPickingLists(toPrint, printTime, printArea, getMaterialInfo) }}
                     disabled={selected.size === 0}
                     className={`${headerCompact ? 'px-2.5 py-1.5' : 'px-3 py-2'} flex items-center justify-center gap-1.5 border text-[10px] font-bold uppercase tracking-widest transition-all duration-150`}
                     style={{ borderColor: selected.size > 0 ? C.amber : C.border, color: selected.size > 0 ? C.bg : C.textMuted, background: selected.size > 0 ? C.amber : C.surface, cursor: selected.size > 0 ? 'pointer' : 'not-allowed' }}>
@@ -1023,7 +1051,7 @@ export function PickingListMaker() {
                                 ))}
                               </div>
                               <div className="flex flex-wrap gap-3 items-center pt-2">
-                                <button onClick={() => printPickingList(dn, printTime, printArea)}
+                                <button onClick={() => printPickingList(dn, printTime, printArea, getMaterialInfo)}
                                   className="inline-flex items-center gap-1.5 px-4 py-2 border text-[11px] font-bold uppercase tracking-widest transition-all"
                                   style={{ border: `1px solid ${C.amber}`, background: C.amber, color: C.bg }}>
                                   <Printer className="w-3.5 h-3.5" /> Print

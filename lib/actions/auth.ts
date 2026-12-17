@@ -25,7 +25,7 @@ export async function getProfile() {
 
   console.log('getProfile - profile:', profile, 'error:', profileError?.message)
 
-  return profile ? { ...profile, role: profile.role?.toLowerCase() } : null
+  return profile ? { ...profile, role: profile.role?.trim().toLowerCase() } : null
 }
 
 export async function requireNonViewer() {
@@ -33,6 +33,16 @@ export async function requireNonViewer() {
 
   if (!profile || profile.role === 'viewer') {
     redirect('/admin/manifests') 
+  }
+
+  return profile
+}
+
+export async function requireAdmin() {
+  const profile = await getProfile()
+
+  if (!profile || profile.role !== 'admin') {
+    redirect('/')
   }
 
   return profile

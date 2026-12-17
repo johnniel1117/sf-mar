@@ -41,6 +41,36 @@ export default async function ManifestSerialsPage({ params, searchParams }: Page
 
   const serialsMap = await fetchSerialData(dns)
 
+  const materialCodes = [...new Set(
+    [...serialsMap.values()]
+      .flat()
+      .map((serial) => serial.materialCode.trim().toUpperCase())
+      .filter(Boolean),
+  )]
+  const materialMappings: Record<string, { category: string; cbm: number | null }> = {}
+  let materialMappingsLoaded = true
+
+  for (let index = 0; index < materialCodes.length; index += 100) {
+    const codes = materialCodes.slice(index, index + 100)
+    const { data: mappings, error: mappingsError } = await supabase
+      .from('product_material_mappings')
+      .select('material_code, category, cbm')
+      .in('material_code', codes)
+
+    if (mappingsError) {
+      console.error('Could not load product mappings for dealer copy:', mappingsError.message)
+      materialMappingsLoaded = false
+      break
+    }
+
+    for (const mapping of mappings ?? []) {
+      materialMappings[mapping.material_code] = {
+        category: mapping.category,
+        cbm: mapping.cbm === null ? null : Number(mapping.cbm),
+      }
+    }
+  }
+
   const groups: DNGroup[] = (manifest.items ?? []).map(item => {
     const dn = item.document_number ?? ''
     const serials: SerialEntry[] =
@@ -55,5 +85,12 @@ export default async function ManifestSerialsPage({ params, searchParams }: Page
     }
   })
 
-  return <DealerCopyView manifestNumber={manifest.manifest_number} groups={groups} />
+  return (
+    <DealerCopyView
+      manifestNumber={manifest.manifest_number}
+      groups={groups}
+      materialMappings={materialMappings}
+      materialMappingsLoaded={materialMappingsLoaded}
+    />
+  )
 }

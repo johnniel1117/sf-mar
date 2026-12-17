@@ -1,9 +1,32 @@
 import { createClient } from '@supabase/supabase-js'
-import { getMaterialInfoFromMatcode } from '@/lib/category-mapping'
+import {
+  getCategoryFromBinCode,
+  getMaterialInfoFromMatcode,
+  type MaterialInfo,
+} from '@/lib/category-mapping'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 const supabase = createClient(supabaseUrl, supabaseKey)
+
+async function getMaterialInfo(matcode: string): Promise<MaterialInfo> {
+  const code = matcode.toUpperCase().trim()
+  const { data, error } = await supabase
+    .from('product_material_mappings')
+    .select('model, category')
+    .eq('material_code', code)
+    .maybeSingle()
+
+  if (error) {
+    console.error('Could not load product mapping from Supabase:', error.message)
+    return getMaterialInfoFromMatcode(matcode)
+  }
+
+  return data ?? {
+    model: code || 'Unknown',
+    category: getCategoryFromBinCode(code, true),
+  }
+}
 
 export interface DamageItem {
   id?: string
@@ -136,7 +159,7 @@ static async lookupBarcode(barcode: string): Promise<any> {
     }
 
     // 4. Use material mapping from category-mapping
-    const materialInfo = getMaterialInfoFromMatcode(materialCode)
+    const materialInfo = await getMaterialInfo(materialCode)
     if (materialInfo.model !== materialCode) {
       return {
         barcode: cleanBarcode,
@@ -148,7 +171,7 @@ static async lookupBarcode(barcode: string): Promise<any> {
     }
 
     // 5. Try original barcode with category-mapping
-    const originalMaterialInfo = getMaterialInfoFromMatcode(cleanBarcode)
+    const originalMaterialInfo = await getMaterialInfo(cleanBarcode)
     if (originalMaterialInfo.model !== cleanBarcode) {
       return {
         barcode: cleanBarcode,
@@ -169,7 +192,7 @@ static async lookupBarcode(barcode: string): Promise<any> {
       const materialCodeMatch = cleanBarcode.match(/^([A-Z0-9]{8,12})/)
       const materialCode = materialCodeMatch ? materialCodeMatch[1] : cleanBarcode
       
-      const materialInfo = getMaterialInfoFromMatcode(materialCode)
+      const materialInfo = await getMaterialInfo(materialCode)
       if (materialInfo.model !== materialCode) {
         return {
           barcode: cleanBarcode,

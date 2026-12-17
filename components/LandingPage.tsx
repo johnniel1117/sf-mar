@@ -5,6 +5,7 @@ import Link from 'next/link'
 import {
   FileSpreadsheet, AlertTriangle, Truck, LogOut,
   TrendingUp, ArrowUpRight, ArrowDownRight, X, ClipboardList, BarChart3,
+  Tags,
 } from 'lucide-react'
 import { signOut } from '@/lib/actions/auth'
 import LogoGridBackground from './LogoBackground'
@@ -86,10 +87,15 @@ const SERVICES = [
     icon: BarChart3, index: '04',
     preview: ['Generate reports from booking data', 'Review dispatch quantities and volume', 'Export report details'],
   },
+  // {
+  //   href: '/damage-report', label: 'Damage Report', desc: 'Document and track damaged products',
+  //   icon: AlertTriangle, index: '05',
+  //   preview: ['Create and track damage reports', 'Review saved reports', 'Manage material mappings'],
+  // },
   {
-    href: '/damage-report', label: 'Damage Report', desc: 'Document and track damaged products',
-    icon: AlertTriangle, index: '05',
-    preview: ['Create and track damage reports', 'Review saved reports', 'Manage material mappings'],
+    href: '/category-mapping', label: 'Category & CBM', desc: 'Edit product categories and cubic-meter values',
+    icon: Tags, index: '06',
+    preview: ['Search product material codes', 'Edit models, categories, and CBM', 'Add or delete product mappings'],
   },
 ]
 
@@ -388,7 +394,7 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
                 <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-[#6E7681] mb-2">Services</p>
 
                 <div className="divide-y divide-[#21262D]">
-                  {SERVICES.map((service) => {
+                  {SERVICES.filter((service) => service.href !== '/category-mapping' || role === 'admin').map((service) => {
                     const { href, label, desc, icon: Icon, index } = service
                     return (
                     <Link

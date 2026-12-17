@@ -9,13 +9,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import JsBarcode from 'jsbarcode'
-import { getCategoryFromBinCode } from '../components/CategoryMapping'
-import { MATCODE_CBM_MAP } from '../lib/category-mapping'
-
-const getCBMFromMatcode = (code: string): number | null => {
-  if (!code) return null
-  return MATCODE_CBM_MAP[code] ?? MATCODE_CBM_MAP[code.toUpperCase()] ?? null
-}
+import { useMaterialMappings } from '@/hooks/useMaterialMappings'
 
 // ── Design tokens ──────────────────────────────────────────────────────────
 const C = {
@@ -310,14 +304,19 @@ function formatDateShort(): string {
   return new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })
 }
 
-function buildDNPageHtml(group: DNGroup, customQuantity?: number): string {
+function buildDNPageHtml(
+  group: DNGroup,
+  customQuantity: number | undefined,
+  getCategory: (code: string) => string,
+  getCBMFromMatcode: (code: string) => number | null,
+): string {
   const rows = group.rows.filter(r => r.materialCode && r.barcode)
   const totalQuantity = customQuantity ?? rows.length
 
   const rowsHtml = rows.map((r, idx) => `
     <tr>
       <td style="text-align:center">${idx + 1}</td>
-      <td style="text-align:center">${getCategoryFromBinCode(r.barcode).toUpperCase()}</td>
+      <td style="text-align:center">${getCategory(r.materialCode).toUpperCase()}</td>
       <td style="text-align:center">${r.materialDesc || r.materialCode}</td>
       <td style="text-align:center;font-weight:bold">${r.barcode}</td>
       <td style="text-align:center">${getCBMFromMatcode(r.materialCode) != null ? getCBMFromMatcode(r.materialCode) : '—'}</td>
@@ -379,12 +378,17 @@ const PDF_STYLES = `
   @media print{body{margin:0;padding:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:portrait;margin:10mm}}
 `
 
-function printSerialLists(groups: DNGroup[], customQuantities: Record<string, number> = {}): void {
+function printSerialLists(
+  groups: DNGroup[],
+  customQuantities: Record<string, number>,
+  getCategory: (code: string) => string,
+  getCBMFromMatcode: (code: string) => number | null,
+): void {
   const win = window.open('', '', 'width=1200,height=800')
   if (!win) return
   const pages = groups.map((g, i) => {
     const isLast = i === groups.length - 1
-    return `<div style="${isLast ? '' : 'page-break-after:always'}">${buildDNPageHtml(g, customQuantities[g.dnNo])}</div>`
+    return `<div style="${isLast ? '' : 'page-break-after:always'}">${buildDNPageHtml(g, customQuantities[g.dnNo], getCategory, getCBMFromMatcode)}</div>`
   }).join('\n')
   win.document.write(`<!DOCTYPE html><html><head><title>Serial Lists</title><style>${PDF_STYLES}</style></head><body>${pages}</body></html>`)
   win.document.close()
@@ -469,6 +473,7 @@ function DropZone({ onFile, loaded, fileName }: DropZoneProps) {
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export function SerialListPrinter() {
+  const { getCategory, getCBM: getCBMFromMatcode } = useMaterialMappings()
   const [allRows,      setAllRows]      = useState<SerialRow[]>([])
   const [dnMap,        setDnMap]        = useState<Record<string, DNGroup>>({})
   const [fileName,     setFileName]     = useState<string | null>(null)
@@ -731,7 +736,7 @@ export function SerialListPrinter() {
                         Excel
                       </button>
                       <button
-                        onClick={() => printSerialLists(matchedDNs, customQuantities)}
+                        onClick={() => printSerialLists(matchedDNs, customQuantities, getCategory, getCBMFromMatcode)}
                         className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest transition-opacity hover:opacity-80 ${
                           isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
                         }`}
@@ -940,7 +945,7 @@ export function SerialListPrinter() {
                             )}
                             <div className="flex items-center gap-2 w-16 flex-shrink-0 justify-end">
                               <button
-                                onClick={e => { e.stopPropagation(); printSerialLists([group], customQuantities) }}
+                                onClick={e => { e.stopPropagation(); printSerialLists([group], customQuantities, getCategory, getCBMFromMatcode) }}
                                 className="p-1.5 transition-colors"
                                 style={{ color: C.textGhost, border: `1px solid ${C.border}` }}
                                 onMouseEnter={e => { e.currentTarget.style.borderColor = C.amber; e.currentTarget.style.color = C.amber }}
@@ -979,7 +984,7 @@ export function SerialListPrinter() {
                                 ))}
                               </div>
                               <div className="flex items-center gap-3 pt-2">
-                                <button onClick={() => printSerialLists([group], customQuantities)}
+                                <button onClick={() => printSerialLists([group], customQuantities, getCategory, getCBMFromMatcode)}
                                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-80"
                                   style={{ background: C.amber, color: C.bg }}>
                                   <Printer className="w-3.5 h-3.5" /> Print This DN
