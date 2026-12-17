@@ -210,11 +210,11 @@ export function CategoryMappingManager({ initialMappings }: CategoryMappingManag
           <div className="flex flex-col items-start justify-between gap-5 border-b px-5 pb-4 pt-5 sm:flex-row sm:items-center sm:px-8 sm:pt-6" style={{ borderColor: C.divider }}>
             <div className="min-w-0">
               <div className="mb-2 flex items-center gap-2.5">
-                <span className="relative flex h-2 w-2">
+                {/* <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-50" style={{ background: C.accent }} />
                   <span className="relative inline-flex h-2 w-2 rounded-full" style={{ background: C.accent }} />
                 </span>
-                <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white">Product Data</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white">Product Data</p> */}
               </div>
               <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] font-bold leading-[0.93] tracking-tight" style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
                 {mappings.length} mapping{mappings.length !== 1 ? 's' : ''}
@@ -412,6 +412,16 @@ export function CategoryMappingManager({ initialMappings }: CategoryMappingManag
                       <span className="flex justify-end gap-2">
                         {isEditing ? (
                           <>
+                           <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => { setEditingCode(null); setDraft(null) }}
+                              className={`${buttonClass} hover:text-white`}
+                              style={{ background: '#FFFFFF', borderColor: '#FFFFFF', color: '#0D1117' }}
+                            >
+                              Cancel
+                            </button>
+
                             <button
                               type="button"
                               disabled={busy}
@@ -422,15 +432,7 @@ export function CategoryMappingManager({ initialMappings }: CategoryMappingManag
                               <Check className="h-3.5 w-3.5" />
                               Save
                             </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => { setEditingCode(null); setDraft(null) }}
-                              className={`${buttonClass} hover:text-white`}
-                              style={{ borderColor: C.border, color: C.textSilver }}
-                            >
-                              Cancel
-                            </button>
+                           
                           </>
                         ) : (
                           <>
