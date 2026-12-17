@@ -8,6 +8,7 @@ import {
 import { getDispatchedQty, type TripManifest } from '@/lib/services/tripManifestService'
 import { createClient } from '@supabase/supabase-js'
 import * as XLSX from 'xlsx-js-style'
+import { useMaterialMappings } from '@/hooks/useMaterialMappings'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -64,6 +65,7 @@ interface AccrualRow {
   matCode:       string
   matDesc:       string
   category:      string
+  cbm:           number | null
   shipToName:    string
   shipToAddress: string
   soldToName:    string
@@ -220,7 +222,9 @@ async function fetchSerialsForDNs(dns: string[]): Promise<Map<string, SerialEntr
 
 function buildAccrualRows(
   manifests: TripManifest[],
-  serialsMap: Map<string, SerialEntry[]>
+  serialsMap: Map<string, SerialEntry[]>,
+  getCategory: (matcode: string) => string,
+  getCBM: (matcode: string) => number | null,
 ): AccrualRow[] {
   const rows: AccrualRow[] = []
 
@@ -259,18 +263,24 @@ function buildAccrualRows(
           const dispatchQty = isSingleBarcodeBracket
             ? (item.actual_qty_dispatch ?? item.total_quantity ?? orderedQty)
             : materialQty
+          const matCode = first.materialCode ?? ''
+          const mappedCBM = matCode ? getCBM(matCode) : null
+          const totalVolume = mappedCBM === null
+            ? (item.total_cbm ?? 0)
+            : mappedCBM * dispatchQty
 
           rows.push({
             orderNo:       dn,
-            matCode:       first.materialCode  ?? '',
+            matCode,
             matDesc:       first.materialDesc  ?? '',
-            category:      first.materialType  ?? '',
+            category:      matCode ? getCategory(matCode) : (first.materialType ?? ''),
+            cbm:           mappedCBM,
             shipToName:    first.shipToName    ?? '—',
             shipToAddress: first.shipToAddress ?? '—',
             soldToName:    first.soldToName    ?? '—',
             qty:           orderedQty,
             dispatchQty,
-            totalVolume:   item.total_cbm      ?? 0,
+            totalVolume,
             drAmount:      0,
             trucker:       m.trucker           ?? '',
             plateNo:       m.plate_no          ?? '',
@@ -285,6 +295,7 @@ function buildAccrualRows(
           matCode:       '',
           matDesc:       '',
           category:      '',
+          cbm:           null,
           shipToName:    item.ship_to_name  ?? '—',
           shipToAddress: '—',
           soldToName:    '—',
@@ -368,6 +379,12 @@ function buildWorksheetForGroups(groups: TruckerGroup[]): XLSX.WorkSheet {
     fill:      { fgColor: { rgb: 'EBF0FA' } },
     alignment: { horizontal: 'center', vertical: 'center' },
   }
+  // Pastel yellow for QTY, DISPATCH QTY, CBM and TOTAL CBM totals
+  const totalStyle = {
+    ...subtotalStyle,
+    fill:   { patternType: 'solid', fgColor: { rgb: 'FFF2B2' } },
+    border: bThin,
+  }
 
   const ws: XLSX.WorkSheet = {}
   ws['!merges'] = []
@@ -375,6 +392,21 @@ function buildWorksheetForGroups(groups: TruckerGroup[]): XLSX.WorkSheet {
 
   const setCell = (r: number, c: number, v: any, s: any = {}, t: XLSX.CellObject['t'] = 's') => {
     ws[XLSX.utils.encode_cell({ r, c })] = { v, t, s } as XLSX.CellObject
+  }
+
+  // Writes a subtotal row
+  const setTotalRow = (qty: number, dispatch: number, cbm: number, totalCbm: number) => {
+    const totals: Record<number, number> = { 7: qty, 8: dispatch, 9: cbm, 10: totalCbm }
+
+    COLS.forEach((_, c) => {
+      if (c in totals) {
+        const style = c >= 9 ? { ...totalStyle, numFmt: '0.000' } : totalStyle
+        setCell(row, c, totals[c], style, 'n')
+      } else {
+        setCell(row, c, '', subtotalStyle)
+      }
+    })
+    row++
   }
 
   // Header row
@@ -391,16 +423,16 @@ function buildWorksheetForGroups(groups: TruckerGroup[]): XLSX.WorkSheet {
 
       const orderNoVal = r2.orderNo.replace(/^0+/, '')
 
-      setCell(row,  0, orderNoVal,                                              bold)
+      setCell(row,  0, orderNoVal,                     bold)
       setCell(row,  1, r2.matCode       || '—',        base)
       setCell(row,  2, r2.matDesc       || '—',        base)
-      setCell(row,  3, '',                              base)        // CATEGORY — blank
+      setCell(row,  3, r2.category      || '—',        base)
       setCell(row,  4, r2.soldToName    || '—',        base)
       setCell(row,  5, r2.shipToName    || '—',        base)
       setCell(row,  6, r2.shipToAddress || '—',        base)
       setCell(row,  7, r2.qty,                         base, 'n')
       setCell(row,  8, r2.dispatchQty,                 dispatchStyle, 'n')
-      setCell(row,  9, '',                              base)        // CBM — blank
+      setCell(row,  9, r2.cbm ?? '',                   base, r2.cbm === null ? 's' : 'n')
       setCell(row, 10, r2.totalVolume,                 base, 'n')
       setCell(row, 11, r2.drAmount,                    base, 'n')
       setCell(row, 12, r2.trucker,                     base)
@@ -411,15 +443,11 @@ function buildWorksheetForGroups(groups: TruckerGroup[]): XLSX.WorkSheet {
       row++
     })
 
-    // Subtotal row
-    COLS.forEach((_, c) => {
-      const v = c === 7 ? sub.totalQty : c === 8 ? sub.totalDispatch : c === 10 ? sub.totalVol : ''
-      setCell(row, c, v, subtotalStyle, (c === 7 || c === 8 || c === 10) ? 'n' : 's')
-    })
-    row++
+    const subCbm = sub.rows.reduce((s, r) => s + (r.cbm ?? 0), 0)
+    setTotalRow(sub.totalQty, sub.totalDispatch, subCbm, sub.totalVol)
   }
 
-  ws['!ref']  = `A1:Q${row + 1}`
+  ws['!ref']  = `A1:Q${row}`
   ws['!cols'] = COL_WIDTHS.map(wch => ({ wch }))
   ws['!rows'] = Array.from({ length: row }, () => ({ hpt: 28 }))
 
@@ -572,6 +600,7 @@ function CategoryPill({ category }: { category: string }) {
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: TripManifest[]; isHeaderCompact: boolean }) {
+  const { getCategory, getCBM } = useMaterialMappings()
   const [selectedMonth, setSelectedMonth] = useState<string>(() => {
     const n = new Date()
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`
@@ -638,7 +667,10 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
     return () => { cancelled = true }
   }, [dnsKey])
 
-  const allRows = useMemo(() => buildAccrualRows(monthManifests, serialsMap), [monthManifests, serialsMap])
+  const allRows = useMemo(
+    () => buildAccrualRows(monthManifests, serialsMap, getCategory, getCBM),
+    [monthManifests, serialsMap, getCategory, getCBM],
+  )
 
   const dayGroups = useMemo(() => {
     let groups = groupByDay(allRows)

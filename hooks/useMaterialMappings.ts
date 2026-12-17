@@ -85,12 +85,20 @@ export function useMaterialMappings() {
   const getCategory = useCallback((barcode: string): string => {
     const code = String(barcode || '').toUpperCase().trim()
     if (Object.prototype.hasOwnProperty.call(lookup.categories, code)) return lookup.categories[code]
+    const prefixMatch = Object.entries(lookup.categories)
+      .filter(([key]) => key.length >= 8 && code.startsWith(key))
+      .sort(([a], [b]) => b.length - a.length)[0]
+    if (prefixMatch) return prefixMatch[1]
     return getStaticCategoryFromBinCode(barcode, loaded)
   }, [loaded, lookup])
 
   const getCBM = useCallback((matcode: string): number | null => {
     const code = String(matcode || '').toUpperCase().trim()
     if (Object.prototype.hasOwnProperty.call(lookup.cbm, code)) return lookup.cbm[code]
+    const prefixMatch = Object.entries(lookup.cbm)
+      .filter(([key]) => key.length >= 8 && code.startsWith(key))
+      .sort(([a], [b]) => b.length - a.length)[0]
+    if (prefixMatch) return prefixMatch[1]
     if (loaded) return null
     return getStaticCBMFromMatcode(matcode)
   }, [loaded, lookup])
