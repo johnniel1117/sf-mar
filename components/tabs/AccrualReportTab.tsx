@@ -211,14 +211,10 @@ async function fetchSerialsForDNs(dns: string[]): Promise<Map<string, SerialEntr
 
 // ── Row builder ───────────────────────────────────────────────────────────────
 //
-// `qty` is the accrual quantity for a material line. When the manifest item
-// has a recorded actual_qty_by_material entry for this material code, that
-// figure is authoritative and is used for BOTH qty and dispatchQty — it's a
-// manually recorded actual quantity, not something derived from scan counts,
-// so it correctly reflects cases like brackets/accessories where multiple
-// units ship under a single scanned barcode (group.length would otherwise
-// undercount them as 1). Only when there's no recorded actual quantity do we
-// fall back to the barcode/serial scan count as the best available estimate.
+// `qty` is the ORIGINAL quantity on the DN (serial count per material, or
+// total_quantity for single-barcode brackets). `dispatchQty` is what was
+// actually dispatched: the recorded actual_qty_by_material entry when
+// present, falling back to the original quantity.
 
 function buildAccrualRows(
   manifests: TripManifest[],
@@ -253,16 +249,24 @@ function buildAccrualRows(
           const effectiveDispatchQty = getDispatchedQty(item)
           const hasRecordedQty = recordedQty != null && Number.isFinite(recordedQty) && recordedQty > 0
           const isSingleBarcodeBracket = isBracketGroup && group.length === 1
-          const materialQty = hasRecordedQty ? recordedQty : group.length
 
-          // A bracket's one barcode can represent the whole order. Every
-          // other material must keep its own scanned/recorded quantity.
+          // Original quantity: what the DN line originally called for (one
+          // serial per unit). Never overridden by the recorded dispatch figure.
+          const originalQty = group.length
+
+          // Dispatched quantity: the manually recorded actual when present,
+          // otherwise assume the original was fully dispatched.
+          const materialDispatchQty = hasRecordedQty ? recordedQty : originalQty
+
+          // A bracket's one barcode can represent the whole order. Every other
+          // material keeps its own original / dispatched quantity.
           const orderedQty = isSingleBarcodeBracket
-            ? (item.total_quantity ?? effectiveDispatchQty ?? bracketMaterialTotal ?? materialQty)
-            : materialQty
+            ? (item.total_quantity ?? effectiveDispatchQty ?? bracketMaterialTotal ?? originalQty)
+            : originalQty
           const dispatchQty = isSingleBarcodeBracket
             ? (item.actual_qty_dispatch ?? item.total_quantity ?? orderedQty)
-            : materialQty
+            : materialDispatchQty
+
           const matCode = first.materialCode ?? ''
           const mappedCBM = matCode ? getCBM(matCode) : null
           const totalVolume = mappedCBM === null
