@@ -36,6 +36,7 @@ export interface MaterialLine {
   location:     string
   qty:          number
   actualQty:    number
+  cbm:          number | null
 }
 
 export interface DetailedDNRow {
@@ -44,6 +45,7 @@ export interface DetailedDNRow {
   lines:          MaterialLine[]
   totalQty:       number
   actualQty:      number
+  cbm:            number | null
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -104,6 +106,27 @@ export async function fetchSerialData(
   }
 
   return map
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+// CBM is stored per DN. Split it across the material lines in proportion to
+// each line's qty; the last line takes the remainder so the lines always add
+// up exactly to the DN's CBM.
+function allocateCbm(lines: MaterialLine[], totalCbm: number | null | undefined): void {
+  if (totalCbm == null || totalCbm <= 0) return
+  const totalQty = lines.reduce((s, l) => s + l.qty, 0)
+  if (totalQty <= 0) return
+
+  let allocated = 0
+  lines.forEach((line, idx) => {
+    if (idx === lines.length - 1) {
+      line.cbm = round2(totalCbm - allocated)
+    } else {
+      line.cbm = round2((totalCbm * line.qty) / totalQty)
+      allocated += line.cbm
+    }
+  })
 }
 
 export function buildDetailedRows(
@@ -169,8 +192,11 @@ export function buildDetailedRows(
           location:     v.location,
           qty,
           actualQty,
+          cbm:          null,
         }
       })
+
+      allocateCbm(lines, item.total_cbm)
 
       rows.push({
         documentNumber: dn,
@@ -178,6 +204,7 @@ export function buildDetailedRows(
         lines,
         totalQty:       lines.reduce((s, l) => s + l.qty, 0),
         actualQty:      item.actual_qty_dispatch ?? item.total_quantity ?? 0,
+        cbm:            item.total_cbm ?? null,
       })
     } else {
       // Fallback: no serial data — show basic row
@@ -190,9 +217,11 @@ export function buildDetailedRows(
           location:     '—',
           qty:          item.total_quantity ?? 0,
           actualQty:    item.actual_qty_dispatch ?? item.total_quantity ?? 0,
+          cbm:          item.total_cbm ?? null,
         }],
         totalQty: item.total_quantity ?? 0,
         actualQty: item.actual_qty_dispatch ?? item.total_quantity ?? 0,
+        cbm: item.total_cbm ?? null,
       })
     }
   }
@@ -252,6 +281,13 @@ function waitForQrCode(printWindow: Window): Promise<void> {
     qrImage.addEventListener('error', handleError, { once: true })
   })
 }
+
+// ── E-signature ───────────────────────────────────────────────────────────────
+//
+// Put signature.png in your Next.js `public/` folder. The print window is
+// opened as about:blank, so use an absolute path (or a full URL) here.
+
+const SIGNATURE_IMG_SRC = '/signature.png'
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 
@@ -367,11 +403,11 @@ const DETAILED_STYLES = `
   .col-no   { text-align: center; width: 28px; color: #000; font-size: 8px; }
   .col-dn   { text-align: center; width: 80px; font-family: monospace; font-weight: 700; font-size: 9px; }
   .col-ship { text-align: center; width: 100px; font-size: 9px; }
-  .col-code { text-align: center; font-family: monospace; font-size: 8.5px; color: #000; width: 90px; }
   .col-desc { text-align: center; font-size: 9px; width: 100px; }
   .col-loc  { text-align: center; width: 55px; font-family: monospace; font-size: 8.5px; }
   .col-qty  { text-align: center; width: 45px; font-weight: 700; font-size: 10px; }
   .col-actual { text-align: center; width: 60px; font-weight: 700; font-size: 10px; }
+  .col-cbm  { text-align: center; width: 50px; font-size: 9px; }
   .col-rem  { text-align: center; width: 150px; }
 
   /* ── Grand total ── */
@@ -384,7 +420,21 @@ const DETAILED_STYLES = `
   .grand-total .gt-val   { text-align: center; font-family: monospace; font-size: 13px; }
 
   /* ── Footer summary ── */
-  .footer-summary { margin-top: 10px; font-size: 10px; font-weight: bold; text-align: right; }
+  .summary-bar {
+    margin-top: 10px;
+    display: flex; justify-content: flex-end;
+    width: fit-content; margin-left: auto;
+  }
+  .summary-item {
+    padding: 4px 14px; text-align: center;
+    min-width: 70px;
+  }
+  .summary-label {
+    font-size: 7px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: #444;
+  }
+  .summary-value { font-size: 13px; font-weight: 800; font-family: monospace; line-height: 1.2; }
 
   /* ── Signatures ── */
   .signature-section {
@@ -394,10 +444,11 @@ const DETAILED_STYLES = `
   }
   .signature-box { font-size: 9px; }
   .signature-label { font-weight: bold; font-size: 9px; margin-bottom: 4px; }
-  .signature-line-container { position: relative; margin-top: 24px; height: 44px; }
+  .signature-line-container { position: relative; margin-top: 56px; height: 44px; }
   .signature-line { border-top: 1px solid #000; position: absolute; top: 26px; left: 0; right: 0; }
   .signature-name { position: absolute; top: 2px; left: 0; right: 0; font-weight: bold; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; text-align: center; }
   .signature-position { position: absolute; top: 30px; left: 0; right: 0; font-size: 8.5px; text-align: center; }
+  .signature-img { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); height: 85px; width: auto; z-index: 2; }
 
   /* ── Footer ── */
   .footer-haier-section {
@@ -429,6 +480,9 @@ const DETAILED_STYLES = `
 function buildDetailedHtml(manifest: TripManifest, rows: DetailedDNRow[]): string {
   const grandQty   = rows.reduce((s, r) => s + r.totalQty, 0)
   const actualQty  = rows.reduce((s, r) => s + r.actualQty, 0)
+  const allLines   = rows.flatMap(r => r.lines)
+  const grandCbm   = allLines.reduce((s, l) => s + (l.cbm ?? 0), 0)
+  const hasCbm     = allLines.some(l => l.cbm != null && l.cbm > 0)
   const totalDocs  = rows.length
   const qrCodeUrl  = buildQrCodeImgUrl(manifest)
 
@@ -438,16 +492,17 @@ function buildDetailedHtml(manifest: TripManifest, rows: DetailedDNRow[]): strin
     const dnLines = dn.lines.map((line, li) => {
       rowCounter++
       const isEven = li % 2 === 0
+      const cbmText = line.cbm != null && line.cbm > 0 ? line.cbm.toFixed(2) : '—'
       return `
         <tr class="${isEven ? 'mat-row-even' : 'mat-row-odd'}">
           <td class="col-no">${rowCounter}</td>
           <td class="col-dn">${dn.documentNumber.replace(/^0+/, '')}</td>
           <td class="col-ship">${dn.shipToName}</td>
-          <td class="col-code">${line.materialCode}</td>
           <td class="col-desc">${line.materialDesc}</td>
           <td class="col-loc">${line.location}</td>
           <td class="col-qty">${line.qty}</td>
           <td class="col-actual">${line.actualQty}</td>
+          <td class="col-cbm">${cbmText}</td>
           <td class="col-rem"></td>
         </tr>`
     }).join('')
@@ -547,11 +602,11 @@ function buildDetailedHtml(manifest: TripManifest, rows: DetailedDNRow[]): strin
         <th style="width:28px">No.</th>
         <th style="width:80px">DN No.</th>
         <th style="width:100px">Ship To Name</th>
-        <th style="width:90px">Mat Code</th>
         <th style="width:100px">Mat Desc</th>
         <th style="width:55px">Location</th>
         <th style="width:45px">Order Qty</th>
         <th style="width:60px">Dispatch Qty</th>
+        <th style="width:50px">CBM</th>
         <th style="width:150px">Remarks</th>
       </tr>
     </thead>
@@ -562,8 +617,21 @@ function buildDetailedHtml(manifest: TripManifest, rows: DetailedDNRow[]): strin
   </table>
 
   <!-- Summary line -->
-  <div class="footer-summary">
-    TOTAL DOCUMENTS: ${totalDocs}&nbsp;&nbsp;|&nbsp;&nbsp;TOTAL QUANTITY: ${grandQty}&nbsp;&nbsp;|&nbsp;&nbsp;TOTAL DISPATCH QUANTITY: ${actualQty}
+  <div class="summary-bar">
+    <div class="summary-item">
+      <div class="summary-label">Documents</div>
+      <div class="summary-value">${totalDocs}</div>
+    </div>
+    
+    <div class="summary-item">
+      <div class="summary-label">Dispatch Qty</div>
+      <div class="summary-value">${actualQty}</div>
+    </div>
+    ${hasCbm ? `
+    <div class="summary-item">
+      <div class="summary-label">CBM</div>
+      <div class="summary-value">${grandCbm.toFixed(2)}</div>
+    </div>` : ''}
   </div>
 
   <!-- Signatures -->
@@ -571,6 +639,7 @@ function buildDetailedHtml(manifest: TripManifest, rows: DetailedDNRow[]): strin
     <div class="signature-box">
       <div class="signature-label">Prepared by (Signature Over Printed Name):</div>
       <div class="signature-line-container">
+        <img class="signature-img" src="${SIGNATURE_IMG_SRC}" alt="" />
         <div class="signature-name">JOHNNIEL MAR</div>
         <div class="signature-line"></div>
         <div class="signature-position">Admin Staff</div>
@@ -709,10 +778,11 @@ export class TripManifestPDFGenerator {
     .signature-section { margin-top:40px; display:grid; grid-template-columns:1fr 1fr; gap:40px 30px; }
     .signature-box { text-align:center; font-size:10px; }
     .signature-label { font-weight:bold; font-size:10px; text-align:left; margin-bottom:6px; }
-    .signature-line-container { position:relative; margin-top:28px; height:50px; }
+    .signature-line-container { position:relative; margin-top:60px; height:50px; }
     .signature-line { border-top:1px solid #000; position:absolute; top:28px; left:0; right:0; }
     .signature-name { position:absolute; top:4px; left:0; right:0; font-weight:bold; font-size:11px; text-transform:uppercase; letter-spacing:0.4px; }
     .signature-position { position:absolute; top:34px; left:0; right:0; font-size:9px; }
+    .signature-img { position:absolute; top:-26px; left:50%; transform:translateX(-50%); height:74px; width:auto; z-index:2; }
     .footer-haier-section { margin-top:60px; padding-top:15px; }
     .footer-text { font-size:8.5px; font-style:italic; color:#666; letter-spacing:0.08em; text-align:center; margin-bottom:14px; }
     .qr-row { display:flex; justify-content:flex-end; }
@@ -795,6 +865,7 @@ export class TripManifestPDFGenerator {
       <div class="signature-box">
         <div class="signature-label">Prepared by (Signature Over Printed Name):</div>
         <div class="signature-line-container">
+          <img class="signature-img" src="${SIGNATURE_IMG_SRC}" alt="" />
           <div class="signature-name">JOHNNIEL MAR</div>
           <div class="signature-line"></div>
           <div class="signature-position">Admin Staff</div>
@@ -839,7 +910,7 @@ export class TripManifestPDFGenerator {
     printWindow.print()
   }
 
-  // ── Detailed PDF (with material code, desc, location from serial data) ──────
+  // ── Detailed PDF (with material desc, location from serial data) ────────────
   //
   // The caller MUST open the window synchronously (before any await) and pass
   // it in here — avoids browser popup-blocking after an async gap.
