@@ -603,9 +603,9 @@ function buildDetailedHtml(manifest: TripManifest, rows: DetailedDNRow[]): strin
         <th style="width:80px">DN No.</th>
         <th style="width:100px">Ship To Name</th>
         <th style="width:100px">Mat Desc</th>
-        <th style="width:55px">Location</th>
+        <th style="width:55px">Loc</th>
         <th style="width:45px">Order Qty</th>
-        <th style="width:60px">Dispatch Qty</th>
+        <th style="width:60px">Disp Qty</th>
         <th style="width:50px">CBM</th>
         <th style="width:150px">Remarks</th>
       </tr>
