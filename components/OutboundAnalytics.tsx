@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, useEffect, useRef } from 'react'
-import type { TripManifest } from '@/lib/services/tripManifestService'
+import { getDispatchedQty, type TripManifest } from '@/lib/services/tripManifestService'
 
 // ── Design tokens (original palette, purple replaced with white) ─────────────
 const C = {
@@ -79,6 +79,7 @@ type MonthPoint = {
   totalQty: number
   totalTrips: number
   totalDocs: number
+  totalCbm: number
 }
 
 function buildMonthlyData(manifests: TripManifest[], months = 6): MonthPoint[] {
@@ -91,8 +92,9 @@ function buildMonthlyData(manifests: TripManifest[], months = 6): MonthPoint[] {
     })
     const totalQty   = relevant.reduce((s, m) => s + (m.items || []).reduce((si, it) => si + (it.total_quantity || 0), 0), 0)
     const totalTrips = relevant.length
+    const totalCbm   = relevant.reduce((s, m) => s + manifestCbm(m), 0)
     const totalDocs  = relevant.reduce((s, m) => s + (m.items?.length || 0), 0)
-    return { label: MONTH_LABELS[d.getMonth()], year: d.getFullYear(), month: d.getMonth(), totalQty, totalTrips, totalDocs }
+    return { label: MONTH_LABELS[d.getMonth()], year: d.getFullYear(), month: d.getMonth(), totalCbm, totalQty, totalTrips, totalDocs }
   })
 }
 
@@ -112,6 +114,11 @@ function monthSeries(manifests: TripManifest[], months: number, pick: (m: TripMa
 }
 
 const manifestQty = (m: TripManifest) => (m.items || []).reduce((s, i) => s + (i.total_quantity || 0), 0)
+
+// Change total_cbm here if your item field has another name
+const itemCbm = (it: object) => Number((it as { total_cbm?: number | string }).total_cbm) || 0
+const manifestCbm = (m: TripManifest) => (m.items || []).reduce((s, i) => s + itemCbm(i), 0)
+const fmtNum = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 })
 
 // ── Smooth line helper (monotone cubic, no overshoot) ────────────────────────
 
@@ -217,7 +224,7 @@ function AnimatedNumber({ value, format = 'number' }: { value: number; format?: 
 
 // ── Price-style area chart ───────────────────────────────────────────────────
 
-type Metric = 'totalQty' | 'totalTrips' | 'totalDocs'
+type Metric = 'totalQty' | 'totalCbm' | 'totalTrips' | 'totalDocs'
 type Range = 3 | 6 | 12
 
 const RANGES: { key: Range; label: string }[] = [
@@ -226,9 +233,9 @@ const RANGES: { key: Range; label: string }[] = [
   { key: 12, label: '1Y' },
 ]
 
-const METRIC_UNIT: Record<Metric, string> = { totalQty: 'units', totalTrips: 'trips', totalDocs: 'docs' }
+const METRIC_UNIT: Record<Metric, string> = { totalQty: 'units', totalCbm: 'cbm', totalTrips: 'trips', totalDocs: 'docs' }
 
-const METRIC_COLOR: Record<Metric, string> = { totalQty: C.lime, totalTrips: C.lime, totalDocs: C.lime }
+
 
 function AreaGraph({ manifests, activeMetric }: { manifests: TripManifest[]; activeMetric: Metric }) {
   const [range, setRange]     = useState<Range>(6)
@@ -301,11 +308,11 @@ function AreaGraph({ manifests, activeMetric }: { manifests: TripManifest[]; act
   const shownDelta = shownIdx > 0 ? calcDelta(shownVal, values[shownIdx - 1]) : null
 
   const ticks   = Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4)
-  const fmtTick = (v: number) => (v >= 10000 ? `${(v / 1000).toFixed(0)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toString())
+  const fmtTick = (v: number) => (v >= 10000 ? `${(v / 1000).toFixed(0)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : Number(v.toFixed(activeMetric === 'totalCbm' ? 1 : 0)).toString())
 
   const labelEvery = n > 6 ? 2 : 1
   const total = values.reduce((s, v) => s + v, 0)
-  const avg   = Math.round(total / n)
+  const avg   = total / n
 
   const handleMove = (clientX: number, rect: DOMRect) => {
     const mx = clientX - rect.left - PAD.l
@@ -332,7 +339,7 @@ function AreaGraph({ manifests, activeMetric }: { manifests: TripManifest[]; act
             {hovered === null ? 'Latest' : `${shown.label} ${shown.year}`}
           </p>
           <p className="font-bold tabular-nums leading-none text-white font-mono" style={{ fontSize: 'clamp(1.8rem, 4vw, 2.6rem)' }}>
-            {shownVal.toLocaleString()}
+            {fmtNum(shownVal)}
             <span className="text-[11px] uppercase tracking-widest font-bold ml-2" style={{ color: C.textMuted }}>{METRIC_UNIT[activeMetric]}</span>
           </p>
           <div className="mt-3">
@@ -366,7 +373,8 @@ function AreaGraph({ manifests, activeMetric }: { manifests: TripManifest[]; act
           <svg
             width={width}
             height={H}
-            className="block touch-none"
+            className="block touch-none cursor-pointer"
+            onClick={() => { const d = data[hovered ?? n - 1]; openDrill({ title: `${d.label} ${d.year}`, match: m => { const x = new Date(m.manifest_date || m.created_at || ''); return x.getFullYear() === d.year && x.getMonth() === d.month } }) }}
             onMouseMove={e => handleMove(e.clientX, e.currentTarget.getBoundingClientRect())}
             onMouseLeave={() => setHovered(null)}
             onTouchMove={e => handleMove(e.touches[0].clientX, e.currentTarget.getBoundingClientRect())}
@@ -476,7 +484,7 @@ function AreaGraph({ manifests, activeMetric }: { manifests: TripManifest[]; act
         ].map(s => (
           <div key={s.label}>
             <p className="text-[10px] uppercase tracking-widest font-bold mb-1.5" style={{ color: C.textGhost }}>{s.label}</p>
-            <p className="text-[15px] font-bold font-mono tabular-nums" style={{ color: C.textPrimary }}>{s.value.toLocaleString()}</p>
+            <p className="text-[15px] font-bold font-mono tabular-nums" style={{ color: C.textPrimary }}>{fmtNum(s.value)}</p>
           </div>
         ))}
       </div>
@@ -580,7 +588,8 @@ function RingChart({ data, centerLabel = 'Total' }: { data: { label: string; val
             return (
               <div
                 key={d.label}
-                className="py-2 cursor-default"
+                {...clickable({ title: d.label, match: m => d.label === 'Other' ? !!m.truck_type && !data.some(x => x.label === m.truck_type) : m.truck_type === d.label })}
+                className="py-2"
                 onMouseEnter={() => setHovered(i)}
                 onMouseLeave={() => setHovered(null)}
                 style={{
@@ -618,6 +627,7 @@ type MarketItem = {
   value: number
   unit: string
   series: number[]
+  view: View
 }
 
 function MarketTable({ items, valueLabel }: { items: MarketItem[]; valueLabel: string }) {
@@ -639,6 +649,7 @@ function MarketTable({ items, valueLabel }: { items: MarketItem[]; valueLabel: s
         return (
           <div
             key={it.name}
+            {...clickable(it.view)}
             className="group flex items-center gap-4 py-4 px-4 rounded-2xl transition-colors duration-150 hover:bg-white/[0.03]"
             style={{ borderBottom: `1px solid ${C.divider}` }}
           >
@@ -688,12 +699,12 @@ function TopDestinations({ manifests }: { manifests: TripManifest[] }) {
   const [showAll, setShowAll] = useState(false)
 
   const all = useMemo(() => {
-    const map = new Map<string, { qty: number; docs: number }>()
+    const map = new Map<string, { qty: number; docs: number; cbm: number }>()
     manifests.forEach(m => {
       ;(m.items || []).forEach(it => {
         const name = it.ship_to_name?.trim() || 'Unknown'
-        const ex = map.get(name) || { qty: 0, docs: 0 }
-        map.set(name, { qty: ex.qty + (it.total_quantity || 0), docs: ex.docs + 1 })
+        const ex = map.get(name) || { qty: 0, docs: 0, cbm: 0 }
+        map.set(name, { qty: ex.qty + (it.total_quantity || 0), docs: ex.docs + 1, cbm: ex.cbm + itemCbm(it) })
       })
     })
     return [...map.entries()].map(([name, s]) => ({ name, ...s })).sort((a, b) => b.qty - a.qty)
@@ -715,7 +726,8 @@ function TopDestinations({ manifests }: { manifests: TripManifest[] }) {
       name: d.name,
       sub: `${Math.round((d.qty / denom) * 100)}% of all units · ${d.docs} document${d.docs !== 1 ? 's' : ''}`,
       value: d.qty,
-      unit: 'units',
+      unit: `${fmtNum(d.cbm)} cbm`,
+      view: { title: d.name, match: m => (m.items || []).some(it => (it.ship_to_name?.trim() || 'Unknown') === d.name) },
       series: monthSeries(manifests, 6, m =>
         (m.items || [])
           .filter(it => (it.ship_to_name?.trim() || 'Unknown') === d.name)
@@ -768,11 +780,11 @@ function TopDestinations({ manifests }: { manifests: TripManifest[] }) {
 function TopTruckers({ manifests }: { manifests: TripManifest[] }) {
   const [showAll, setShowAll] = useState(false)
   const truckers = useMemo(() => {
-    const map = new Map<string, { trips: number; qty: number }>()
+    const map = new Map<string, { trips: number; qty: number; cbm: number }>()
     manifests.forEach(m => {
       const name = m.trucker?.trim() || 'Unknown'
-      const ex = map.get(name) || { trips: 0, qty: 0 }
-      map.set(name, { trips: ex.trips + 1, qty: ex.qty + manifestQty(m) })
+      const ex = map.get(name) || { trips: 0, qty: 0, cbm: 0 }
+      map.set(name, { trips: ex.trips + 1, qty: ex.qty + manifestQty(m), cbm: ex.cbm + manifestCbm(m) })
     })
     return [...map.entries()].map(([name, s]) => ({ name, ...s })).sort((a, b) => b.trips - a.trips)
   }, [manifests])
@@ -780,9 +792,10 @@ function TopTruckers({ manifests }: { manifests: TripManifest[] }) {
   const items: MarketItem[] = useMemo(() =>
     truckers.slice(0, showAll ? 20 : 5).map(t => ({
       name: t.name,
-      sub: `${t.qty.toLocaleString()} units shipped`,
+      sub: `${t.qty.toLocaleString()} units · ${fmtNum(t.cbm)} cbm`,
       value: t.trips,
       unit: 'trips',
+      view: { title: t.name, match: m => (m.trucker?.trim() || 'Unknown') === t.name, drivers: true },
       series: monthSeries(manifests.filter(m => (m.trucker?.trim() || 'Unknown') === t.name), 6, () => 1),
     })),
     [truckers, manifests, showAll]
@@ -841,6 +854,7 @@ function TopTruckers({ manifests }: { manifests: TripManifest[] }) {
               {drivers.map(([name, trips], i) => (
                 <div
                   key={name}
+                  {...clickable({ title: name, match: m => (m.driver_name?.trim() || 'Unknown') === name })}
                   className="flex items-center justify-between py-4 px-4"
                   style={{ borderBottom: i < drivers.length - 1 ? `1px solid ${C.divider}` : 'none', background: i % 2 === 0 ? 'transparent' : C.surface + '40' }}
                 >
@@ -887,6 +901,7 @@ function RecentActivity({ manifests }: { manifests: TripManifest[] }) {
         return (
           <div
             key={m.id}
+            {...clickable(tripView(m))}
             className="group flex items-center justify-between gap-4 py-4 px-5 transition-colors duration-150 hover:bg-white/[0.03]"
             style={{ borderBottom: idx < visible.length - 1 ? `1px solid ${C.divider}` : 'none' }}
           >
@@ -916,7 +931,7 @@ function RecentActivity({ manifests }: { manifests: TripManifest[] }) {
               )}
               <div className="text-right">
                 <p className="text-[18px] font-bold tabular-nums leading-none font-mono text-white">{qty.toLocaleString()}</p>
-                <p className="text-[10px] uppercase tracking-widest font-bold mt-1.5" style={{ color: C.textGhost }}>{date}</p>
+                <p className="text-[10px] uppercase tracking-widest font-bold mt-1.5" style={{ color: C.textGhost }}>{fmtNum(manifestCbm(m))} cbm · {date}</p>
               </div>
             </div>
           </div>
@@ -980,6 +995,114 @@ function EmptyState({ label }: { label: string }) {
 
 // ── Full Analytics Panel ──────────────────────────────────────────────────────
 
+// ── Click-through details ────────────────────────────────────────────────────
+
+type View = { title: string; match: (m: TripManifest) => boolean; drivers?: boolean; trip?: boolean }
+
+const openDrill = (view: View) => window.dispatchEvent(new CustomEvent<View>('drill', { detail: view }))
+
+function clickable(view: View) {
+  return {
+    role: 'button' as const,
+    tabIndex: 0,
+    'data-drill': true,
+    onClick: () => openDrill(view),
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrill(view) } },
+  }
+}
+
+const tripView = (m: TripManifest): View => ({ title: m.manifest_number || 'Manifest', match: x => x === m, trip: true })
+
+function DrillRow({ view, title, sub, value }: { view: View; title: string; sub: string; value: string }) {
+  return (
+    <div {...clickable(view)} className="flex items-center justify-between gap-4 py-3 px-4 rounded-2xl hover:bg-white/[0.06]" style={{ borderBottom: `1px solid ${C.divider}` }}>
+      <div className="min-w-0">
+        <p className="text-[13px] font-semibold truncate" style={{ color: C.textSilver }}>{title}</p>
+        <p className="text-[11px] truncate" style={{ color: C.textMuted }}>{sub}</p>
+      </div>
+      <span className="text-[13px] font-bold font-mono text-white flex-shrink-0">{value}</span>
+    </div>
+  )
+}
+
+function TripInfo({ m }: { m: TripManifest }) {
+  const info = [
+    ['Date', m.manifest_date], ['Status', m.status], ['Driver', m.driver_name], ['Trucker', m.trucker],
+    ['Truck type', m.truck_type], ['Plate no.', m.plate_no], ['Container van', m.container_van_no], ['Seal no.', m.seal_no],
+    ['Start', m.time_start], ['End', m.time_end], ['Units', fmtNum(manifestQty(m))], ['CBM', fmtNum(manifestCbm(m))], ['Remarks', m.remarks],
+  ]
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl mb-4" style={{ background: C.surface, border: `1px solid ${C.divider}` }}>
+        {info.map(([k, v]) => (
+          <div key={k}>
+            <p className="text-[10px] uppercase tracking-widest font-bold" style={{ color: C.textGhost }}>{k}</p>
+            <p className="text-[13px] break-words" style={{ color: C.textPrimary }}>{v || '—'}</p>
+          </div>
+        ))}
+      </div>
+      {(m.items || []).map((it, i) => (
+        <div key={i} className="flex justify-between gap-4 py-3 px-4" style={{ borderBottom: `1px solid ${C.divider}` }}>
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold truncate" style={{ color: C.textSilver }}>{it.ship_to_name || 'Unknown'}</p>
+            <p className="text-[11px] font-mono" style={{ color: C.textMuted }}>{it.document_number}</p>
+          </div>
+          <div className="text-right font-mono flex-shrink-0">
+            <p className="text-[13px] text-white">{fmtNum(getDispatchedQty(it))} / {fmtNum(it.total_quantity)}</p>
+            <p className="text-[11px]" style={{ color: C.textMuted }}>{fmtNum(itemCbm(it))} cbm</p>
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+function Drill({ manifests }: { manifests: TripManifest[] }) {
+  const [stack, setStack] = useState<View[]>([])
+  useEffect(() => {
+    const push = (e: Event) => setStack(s => [...s, (e as CustomEvent<View>).detail])
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setStack(s => s.slice(0, -1)) }
+    window.addEventListener('drill', push)
+    window.addEventListener('keydown', esc)
+    return () => { window.removeEventListener('drill', push); window.removeEventListener('keydown', esc) }
+  }, [])
+
+  const view = stack[stack.length - 1]
+  const list = view ? manifests.filter(view.match) : []
+  const drivers = view?.drivers ? [...new Set(list.map(m => m.driver_name?.trim() || 'Unknown'))] : []
+  const btn = 'px-3 py-1.5 rounded-full text-[11px] font-bold text-white hover:bg-white/10'
+
+  return (
+    <>
+      <style>{'[data-drill]{cursor:pointer}'}</style>
+      {view && (
+        <div className="absolute inset-0 z-20 flex justify-end bg-black/60" onClick={() => setStack([])}>
+          <div role="dialog" aria-label={view.title} className="h-full w-full max-w-lg flex flex-col" style={{ background: C.bg }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-2 p-4" style={{ borderBottom: `1px solid ${C.divider}` }}>
+              <button type="button" aria-label="Back" className={btn} onClick={() => setStack(s => s.slice(0, -1))}>←</button>
+              <p className="flex-1 truncate font-bold text-white">{view.title}</p>
+              <button type="button" aria-label="Close" className={btn} onClick={() => setStack([])}>✕</button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4">
+              {view.trip && list[0] ? <TripInfo m={list[0]} /> : (
+                <>
+                  {drivers.map(d => {
+                    const trips = list.filter(m => (m.driver_name?.trim() || 'Unknown') === d)
+                    return <DrillRow key={d} title={d} sub="Driver" value={`${trips.length} trips`} view={{ title: d, match: m => trips.includes(m) }} />
+                  })}
+                  {list.map((m, i) => (
+                    <DrillRow key={m.id || i} title={m.manifest_number || '—'} sub={`${m.manifest_date} · ${m.driver_name} · ${fmtNum(manifestCbm(m))} cbm`} value={`${fmtNum(manifestQty(m))} units`} view={tripView(m)} />
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 type Tab = 'overview' | 'destinations' | 'truckers' | 'activity'
 
 interface OutboundAnalyticsPanelProps {
@@ -993,14 +1116,15 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
   const monthlyData    = useMemo(() => buildMonthlyData(manifests, 6), [manifests])
   const monthlyBreakdown = useMemo(() => buildMonthlyData(manifests, 12), [manifests])
   const current        = monthlyData[monthlyData.length - 1]
-  const previous       = monthlyData[monthlyData.length - 2] || { totalQty: 0, totalTrips: 0, totalDocs: 0 }
+  const previous       = monthlyData[monthlyData.length - 2] || { totalQty: 0, totalCbm: 0, totalTrips: 0, totalDocs: 0 }
   const totalAllTime   = manifests.reduce((s, m) => s + (m.items || []).reduce((si, i) => si + (i.total_quantity || 0), 0), 0)
   const uniqueTruckers = new Set(manifests.map(m => m.trucker).filter(Boolean)).size
   const avgQtyPerTrip  = manifests.length > 0 ? Math.round(totalAllTime / manifests.length) : 0
-  const totalDocs      = manifests.reduce((s, m) => s + (m.items?.length || 0), 0)
+  const totalAllCbm    = manifests.reduce((s, m) => s + manifestCbm(m), 0)
 
   const METRICS: { key: Metric; label: string; value: number; delta: number | null }[] = [
     { key: 'totalQty',   label: 'Units shipped', value: current.totalQty,   delta: calcDelta(current.totalQty,   previous.totalQty)   },
+    { key: 'totalCbm',   label: 'CBM',   value: current.totalCbm,   delta: calcDelta(current.totalCbm,   previous.totalCbm)   },
     { key: 'totalTrips', label: 'Trips',         value: current.totalTrips, delta: calcDelta(current.totalTrips, previous.totalTrips) },
     { key: 'totalDocs',  label: 'Documents',     value: current.totalDocs,  delta: calcDelta(current.totalDocs,  previous.totalDocs)  },
   ]
@@ -1016,11 +1140,12 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
 
   return (
     <div
-      className="h-full overflow-hidden flex flex-col"
+      className="relative h-full overflow-hidden flex flex-col"
       style={{ background: C.bg, border: `1px solid ${C.divider}`, borderRadius: 16 }}
     >
       {/* ── Header ── */}
-      <div className="px-5 sm:px-8 pt-5 sm:pt-6 pb-4 " style={{ borderBottom: `1px solid ${C.divider}` }}>
+      <Drill manifests={manifests} />
+      <div className="px-5 sm:px-8 pt-5 sm:pt-6 pb-4" style={{ borderBottom: `1px solid ${C.divider}` }}>
 
         {/* Title row */}
         <div className="flex items-start justify-between gap-5 mb-5">
@@ -1049,7 +1174,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
         </div>
 
         {/* Market-card metric selector */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 auto-rows-fr gap-2 sm:gap-3 mb-4 sm:mb-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-2 sm:gap-3 mb-4 sm:mb-5">
           {METRICS.map(({ key, label, value, delta }) => {
             const active = activeMetric === key
             return (
@@ -1123,7 +1248,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
                 { label: 'All-time units', value: totalAllTime   },
                 { label: 'Avg qty / trip', value: avgQtyPerTrip  },
                 { label: 'Truckers',       value: uniqueTruckers },
-                { label: 'Total docs',     value: totalDocs      },
+                { label: 'All-time CBM',   value: totalAllCbm    },
               ].map(({ label, value }, i) => (
                 <div
                   key={label}
@@ -1155,8 +1280,8 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
               <div className="min-w-0 flex flex-col">
                 <SectionLabel>Monthly breakdown</SectionLabel>
                 <div className="min-h-0 flex-1 rounded-2xl sm:rounded-3xl overflow-hidden" style={{ border: `1px solid ${C.divider}`, background: C.surface }}>
-                  <div className="grid grid-cols-5 gap-1 py-3 sm:py-4 px-3 sm:px-5" style={{ borderBottom: `1px solid ${C.divider}`, background: C.divider + '30' }}>
-                    {['Month', 'Qty', 'Trips', 'Docs', 'Avg'].map(h => (
+                  <div className="grid grid-cols-6 gap-1 py-3 sm:py-4 px-3 sm:px-5" style={{ borderBottom: `1px solid ${C.divider}`, background: C.divider + '30' }}>
+                    {['Month', 'Qty', 'CBM', 'Trips', 'Docs', 'Avg'].map(h => (
                       <span key={h} className="min-w-0 text-[9px] sm:text-[11px] uppercase tracking-wide sm:tracking-wider font-bold" style={{ color: C.textSilver }}>{h}</span>
                     ))}
                   </div>
@@ -1170,7 +1295,8 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
                       return (
                         <div
                           key={`${d.label}-${d.year}`}
-                          className="grid grid-cols-5 gap-1 py-3 sm:py-4 px-3 sm:px-5"
+                          {...clickable({ title: `${d.label} ${d.year}`, match: m => { const x = new Date(m.manifest_date || m.created_at || ''); return x.getFullYear() === d.year && x.getMonth() === d.month } })}
+                          className="grid grid-cols-6 gap-1 py-3 sm:py-4 px-3 sm:px-5"
                           style={{
                             borderBottom: `1px solid ${C.divider}`,
                             background: isCurr ? C.accentSoft : i % 2 === 0 ? 'transparent' : C.divider + '10',
@@ -1188,6 +1314,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
                               </span>
                             )}
                           </span>
+                          <span className="min-w-0 text-[11px] sm:text-[13px] tabular-nums" style={{ color: C.textSub }}>{fmtNum(d.totalCbm)}</span>
                           <span className="min-w-0 text-[11px] sm:text-[13px] tabular-nums" style={{ color: C.textSub }}>{d.totalTrips}</span>
                           <span className="min-w-0 text-[11px] sm:text-[13px] tabular-nums" style={{ color: C.textSub }}>{d.totalDocs}</span>
                           <span className="min-w-0 text-[11px] sm:text-[13px] tabular-nums" style={{ color: C.textSub }}>{avg || '—'}</span>
@@ -1255,7 +1382,7 @@ export function OutboundQuickCard({ manifests, onClick }: { manifests: TripManif
         <Sparkline values={values} id="spark-quick" color={C.lime} />
       </div>
 
-      <p className="text-[11px] uppercase tracking-widest font-bold mt-3" style={{ color: C.textGhost }}>Analytics</p>
+      <p className="text-[11px] uppercase tracking-widest font-bold mt-3" style={{ color: C.textGhost }}>{fmtNum(monthlyData[monthlyData.length - 1].totalCbm)} cbm</p>
     </button>
   )
 }
