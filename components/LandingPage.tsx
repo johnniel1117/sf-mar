@@ -228,6 +228,7 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
   const [showSignOutModal,   setShowSignOutModal]   = useState(false)
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false)
   const [hoveredService, setHoveredService] = useState<(typeof SERVICES)[number] | null>(null)
+  
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   const now   = new Date()
@@ -244,6 +245,16 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
   const animTrips = useCountUp(totalTripsThisMonth, 900,  0)
   const animQty   = useCountUp(totalQtyThisMonth,   1200, 150)
 
+  useEffect(() => {
+  if (!showAnalyticsModal) return
+  const onKey = (e: KeyboardEvent) => {
+    // If a detail drawer is open, Esc closes only the drawer
+    if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) setShowAnalyticsModal(false)
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
+}, [showAnalyticsModal])
+
   return (
     <div className="h-screen bg-[#0D1117] overflow-hidden relative">
       <ConfirmationModal
@@ -257,29 +268,22 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
       />
 
       {/* Analytics modal */}
-      {showAnalyticsModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
-          onClick={() => setShowAnalyticsModal(false)}
-        >
-          <div className="absolute inset-0 bg-[#0D1117]/80 backdrop-blur-md" />
-          <div
-            className="relative z-10 w-full max-w-5xl"
-            style={{ maxHeight: '92vh' }}
-            onClick={e => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowAnalyticsModal(false)}
-              className="absolute -top-3 -right-3 z-20 w-9 h-9 rounded-full bg-[#161B22] border border-[#30363D] flex items-center justify-center text-[#6E7681] hover:text-white hover:bg-[#21262D] transition-all shadow-xl"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="max-h-[92vh] w-full overflow-y-auto">
-              <OutboundAnalyticsPanel manifests={manifests} />
-            </div>
-          </div>
-        </div>
-      )}
+{showAnalyticsModal && (
+  <div
+    className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200"
+    onClick={() => setShowAnalyticsModal(false)}
+  >
+    <div className="absolute inset-0 bg-[#0D1117]/80 backdrop-blur-md" />
+    <div
+      className="relative z-10 w-full max-w-7xl h-[92dvh] animate-in zoom-in-95 slide-in-from-bottom-4 duration-300"
+      onClick={e => e.stopPropagation()}
+    >
+      <OutboundAnalyticsPanel manifests={manifests} />
+    </div>
+  </div>
+)}
+
+
 
       {/* Background */}
       <div className="fixed inset-0 opacity-30 pointer-events-none">
