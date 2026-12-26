@@ -2,15 +2,18 @@
 
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { getDispatchedQty, type TripManifest } from '@/lib/services/tripManifestService'
+import { motion, MotionConfig } from 'motion/react'
+import { TrendChart } from './TrendChart'
+import { KpiCards, METRIC_STYLE, type MetricKey } from './KpiCards'
 
 // ── Design tokens (original palette, purple replaced with white) ─────────────
 const C = {
   bg:           '#0D1117',
-  surface:      '#161B22',
+  surface:      'rgba(255,255,255,0.035)',
   surfaceHover: '#21262D',
-  border:       '#30363D',
+  border:       'rgba(255,255,255,0.12)',
   borderHover:  '#8B949E',
-  divider:      '#21262D',
+  divider:      'rgba(255,255,255,0.07)',
 
   accent:       '#FFFFFF',
   accentSoft:   'rgba(255,255,255,0.08)',
@@ -222,270 +225,25 @@ function AnimatedNumber({ value, format = 'number' }: { value: number; format?: 
   return <span ref={ref}>{display}</span>
 }
 
-// ── Price-style area chart ───────────────────────────────────────────────────
-
-type Metric = 'totalQty' | 'totalCbm' | 'totalTrips' | 'totalDocs'
-type Range = 3 | 6 | 12
-
-const RANGES: { key: Range; label: string }[] = [
-  { key: 3,  label: '3M' },
-  { key: 6,  label: '6M' },
-  { key: 12, label: '1Y' },
-]
-
+// ── Trend chart ──
+type Metric = MetricKey
 const METRIC_UNIT: Record<Metric, string> = { totalQty: 'units', totalCbm: 'cbm', totalTrips: 'trips', totalDocs: 'docs' }
 
-
-
 function AreaGraph({ manifests, activeMetric }: { manifests: TripManifest[]; activeMetric: Metric }) {
-  const [range, setRange]     = useState<Range>(6)
-  const [hovered, setHovered] = useState<number | null>(null)
-  const [mounted, setMounted] = useState(false)
-  const [width, setWidth]     = useState(0)
-  const [height, setHeight] = useState(0)
-
-  const wrapRef = useRef<HTMLDivElement>(null!)
-  const inView  = useInView(wrapRef)
-
-  const data = useMemo(() => buildMonthlyData(manifests, range), [manifests, range])
-  const color = C.accent
-  const glow  = C.accentGlow
-
-  useEffect(() => {
-    if (!inView) return
-    const t = setTimeout(() => setMounted(true), 100)
-    return () => clearTimeout(t)
-  }, [inView])
-
-  // Redraw the line when range or metric changes
-  useEffect(() => {
-    setMounted(false)
-    const t = setTimeout(() => setMounted(true), 60)
-    return () => clearTimeout(t)
-  }, [range, activeMetric])
-
-  useEffect(() => {
-    const el = wrapRef.current
-    if (!el) return
-    setWidth(el.clientWidth)
-    const ro = new ResizeObserver(([e]) => { setWidth(e.contentRect.width); setHeight(e.contentRect.height) })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  const values  = data.map(d => d[activeMetric])
-  const n       = data.length
-  const allZero = values.every(v => v === 0)
-
-  const H = Math.max(height, 180)
-  const PAD = { t: 16, r: 68, b: 30, l: 8 }
-  const plotW = Math.max(width - PAD.l - PAD.r, 1)
-  const plotH = H - PAD.t - PAD.b
-
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  let lo: number
-  let hi: number
-  if (max === min) {
-    lo = 0
-    hi = Math.max(max * 1.2, 1)
-  } else {
-    const pad = (max - min) * 0.18
-    lo = Math.max(min - pad, 0)
-    hi = max + pad
-  }
-
-  const xs = (i: number) => PAD.l + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW)
-  const ys = (v: number) => PAD.t + plotH - ((v - lo) / (hi - lo)) * plotH
-
-  const pts: Pt[] = values.map((v, i) => ({ x: xs(i), y: ys(v) }))
-  const line  = smoothPath(pts)
-  const baseY = PAD.t + plotH
-  const area  = pts.length > 1 ? `${line} L${pts[n - 1].x},${baseY} L${pts[0].x},${baseY} Z` : ''
-
-  const shownIdx   = hovered ?? n - 1
-  const shown      = data[shownIdx]
-  const shownVal   = values[shownIdx]
-  const shownDelta = shownIdx > 0 ? calcDelta(shownVal, values[shownIdx - 1]) : null
-
-  const ticks   = Array.from({ length: 3 }, (_, i) => lo + ((hi - lo) * i) / 2)
-  const fmtTick = (v: number) => (v >= 10000 ? `${(v / 1000).toFixed(0)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : Number(v.toFixed(activeMetric === 'totalCbm' ? 1 : 0)).toString())
-
-  const labelEvery = n > 6 ? 2 : 1
-  
-
-  const handleMove = (clientX: number, rect: DOMRect) => {
-    const mx = clientX - rect.left - PAD.l
-    const idx = Math.round((mx / plotW) * (n - 1))
-    setHovered(Math.min(Math.max(idx, 0), n - 1))
-  }
-
-  if (allZero) {
-    return (
-      <div className="min-h-0 flex-1 flex items-center justify-center rounded-2xl sm:rounded-3xl" style={{ background: C.surface, border: `1px solid ${C.divider}` }}>
-        <p className="text-[11px] uppercase tracking-[0.2em] font-bold" style={{ color: C.textMuted }}>No data for this period</p>
-      </div>
-    )
-  }
-
-  const lastY = ys(values[n - 1])
-
+  const [range, setRange] = useState<3 | 6 | 12>(6)
+  const data = useMemo(
+    () => buildMonthlyData(manifests, range * 2).map(d => ({ label: d.label, year: d.year, month: d.month, value: d[activeMetric] })),
+    [manifests, range, activeMetric]
+  )
   return (
-    <div className="min-h-0 flex-1 flex flex-col rounded-2xl sm:rounded-3xl p-3 select-none" style={{ background: C.surface, border: `1px solid ${C.divider}` }}>
-      {/* Price-style readout + range pills */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-2">
-        <div>
-          <p className="text-[10px] uppercase tracking-widest font-bold mb-2" style={{ color: C.textMuted }}>
-            {hovered === null ? 'Latest' : `${shown.label} ${shown.year}`}
-          </p>
-          <p className="font-bold tabular-nums leading-none text-white font-mono" style={{ fontSize: 'clamp(1.8rem, 4vw, 2.6rem)' }}>
-            {fmtNum(shownVal)}
-            <span className="text-[11px] uppercase tracking-widest font-bold ml-2" style={{ color: C.textMuted }}>{METRIC_UNIT[activeMetric]}</span>
-          </p>
-          <div className="mt-3">
-            <DeltaBadge value={shownDelta} pill />
-          </div>
-        </div>
-
-        <div className="self-start flex rounded-full p-1 gap-1" style={{ background: C.bg, border: `1px solid ${C.divider}` }}>
-          {RANGES.map(r => (
-            <button
-              key={r.key}
-              type="button"
-              aria-pressed={range === r.key}
-              title={`Show the last ${r.key} months`}
-              onClick={() => setRange(r.key)}
-              className="px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-              style={{
-                background: range === r.key ? C.accent : 'transparent',
-                color: range === r.key ? '#0D1117' : C.textSub,
-              }}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Chart */}
-      <div ref={wrapRef} className="relative w-full flex-1 min-h-[180px]">
-        {width > 0 && (
-          <svg
-            width={width}
-            height={H}
-            className="absolute left-0 top-0 touch-none cursor-pointer"
-            onClick={() => { const d = data[hovered ?? n - 1]; openDrill({ title: `${d.label} ${d.year}`, match: m => { const x = new Date(m.manifest_date || m.created_at || ''); return x.getFullYear() === d.year && x.getMonth() === d.month } }) }}
-            onMouseMove={e => handleMove(e.clientX, e.currentTarget.getBoundingClientRect())}
-            onMouseLeave={() => setHovered(null)}
-            onTouchMove={e => handleMove(e.touches[0].clientX, e.currentTarget.getBoundingClientRect())}
-            onTouchEnd={() => setHovered(null)}
-          >
-            <defs>
-              <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"   stopColor={color} stopOpacity="0.30" />
-                <stop offset="70%"  stopColor={color} stopOpacity="0.05" />
-                <stop offset="100%" stopColor={color} stopOpacity="0" />
-              </linearGradient>
-            </defs>
-
-            {/* Grid + right axis */}
-            {ticks.map((v, i) => (
-              <g key={i}>
-                <line x1={PAD.l} x2={PAD.l + plotW} y1={ys(v)} y2={ys(v)} stroke={C.divider} strokeWidth={1} />
-                <text x={PAD.l + plotW + 12} y={ys(v) + 3} fontSize={10} fontFamily="ui-monospace, monospace" fill={C.textGhost}>
-                  {fmtTick(v)}
-                </text>
-              </g>
-            ))}
-
-            {/* Area + line */}
-            <path d={area} fill="url(#areaFill)" style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.9s ease 0.3s' }} />
-            <path
-              d={line}
-              fill="none"
-              stroke={color}
-              strokeWidth={2.25}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-              style={{
-                strokeDasharray: 1,
-                strokeDashoffset: mounted ? 0 : 1,
-                transition: 'stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                filter: `drop-shadow(0 0 6px ${glow})`,
-              }}
-            />
-
-            {/* Current value line + price tag */}
-            <line x1={PAD.l} x2={PAD.l + plotW} y1={lastY} y2={lastY} stroke={color} strokeOpacity={0.35} strokeDasharray="3 4" />
-            <rect x={PAD.l + plotW + 4} y={lastY - 10} width={PAD.r - 8} height={20} rx={4} fill={color} />
-            <text
-              x={PAD.l + plotW + 4 + (PAD.r - 8) / 2} y={lastY + 3.5}
-              textAnchor="middle" fontSize={10} fontWeight={700}
-              fontFamily="ui-monospace, monospace" fill="#0D1117"
-            >
-              {fmtTick(values[n - 1])}
-            </text>
-
-            {/* Live dot on latest point */}
-            {hovered === null && (
-              <g style={{ opacity: mounted ? 1 : 0, transition: 'opacity 0.3s ease 1.1s' }}>
-                <circle cx={pts[n - 1].x} cy={pts[n - 1].y} r={4} fill={color} />
-                <circle cx={pts[n - 1].x} cy={pts[n - 1].y} r={4} fill="none" stroke={color} strokeWidth={1.5}>
-                  <animate attributeName="r" values="4;11" dur="1.8s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.6;0" dur="1.8s" repeatCount="indefinite" />
-                </circle>
-              </g>
-            )}
-
-            {/* X labels */}
-            {data.map((d, i) =>
-              i % labelEvery === 0 || i === n - 1 ? (
-                <text
-                  key={`${d.label}-${d.year}`}
-                  x={xs(i)} y={H - 8}
-                  textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
-                  fontSize={10} fontFamily="ui-monospace, monospace"
-                  fill={hovered === i ? C.accent : C.textMuted}
-                >
-                  {d.label}
-                </text>
-              ) : null
-            )}
-
-            {/* Crosshair */}
-            {hovered !== null && (
-              <g pointerEvents="none">
-                <line x1={xs(hovered)} x2={xs(hovered)} y1={PAD.t} y2={baseY} stroke={C.accent} strokeOpacity={0.4} strokeDasharray="3 4" />
-                <line x1={PAD.l} x2={PAD.l + plotW} y1={ys(shownVal)} y2={ys(shownVal)} stroke={C.accent} strokeOpacity={0.25} strokeDasharray="3 4" />
-                <circle cx={xs(hovered)} cy={ys(shownVal)} r={9} fill={color} fillOpacity={0.18} />
-                <circle cx={xs(hovered)} cy={ys(shownVal)} r={4.5} fill={C.bg} stroke={C.accent} strokeWidth={2} />
-                <rect x={PAD.l + plotW + 4} y={ys(shownVal) - 10} width={PAD.r - 8} height={20} rx={4} fill={C.accent} />
-                <text
-                  x={PAD.l + plotW + 4 + (PAD.r - 8) / 2} y={ys(shownVal) + 3.5}
-                  textAnchor="middle" fontSize={10} fontWeight={700}
-                  fontFamily="ui-monospace, monospace" fill="#0D1117"
-                >
-                  {fmtTick(shownVal)}
-                </text>
-              </g>
-            )}
-          </svg>
-        )}
-{hovered !== null && (
-  <div className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-mono shadow-lg transition-all duration-150"
-    style={{
-      left: Math.min(Math.max(xs(hovered), 60), width - 60),
-      top: Math.max(ys(shownVal) - 38, 0),
-      background: C.surfaceHover, border: `1px solid ${C.border}`, color: C.textPrimary,
-    }}>
-    {shown.label}: <b className="text-white">{fmtNum(shownVal)}</b> {METRIC_UNIT[activeMetric]}
-  </div>
-)}
-
-      </div>
-
-      </div>
+    <TrendChart
+      data={data} range={range} onRange={setRange}
+      color={METRIC_STYLE[activeMetric].color} unit={METRIC_UNIT[activeMetric]}
+      onSelect={d => openDrill({ title: d.label + ' ' + d.year, match: m => {
+        const x = new Date(m.manifest_date || m.created_at || '')
+        return x.getFullYear() === d.year && x.getMonth() === d.month
+      } })}
+    />
   )
 }
 
@@ -787,7 +545,7 @@ function TopTruckers({ manifests }: { manifests: TripManifest[] }) {
                   key={name}
                   {...clickable({ title: name, match: m => (m.driver_name?.trim() || 'Unknown') === name })}
                   className="flex items-center justify-between py-4 px-4"
-                  style={{ borderBottom: i < drivers.length - 1 ? `1px solid ${C.divider}` : 'none', background: i % 2 === 0 ? 'transparent' : C.surface + '40' }}
+                  style={{ borderBottom: i < drivers.length - 1 ? `1px solid ${C.divider}` : 'none', background: i % 2 === 0 ? 'transparent' : C.surface }}
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full" style={{ background: i === 0 ? C.lime : C.border }} />
@@ -1104,7 +862,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
   return (
     <div
       className="relative h-full overflow-hidden flex flex-col"
-      style={{ background: C.bg, border: `1px solid ${C.divider}`, borderRadius: 16 }}
+      style={{ background: 'radial-gradient(90% 55% at 0% 0%, rgba(157,123,248,0.16), transparent 70%), radial-gradient(70% 45% at 100% 0%, rgba(96,165,250,0.12), transparent 70%), ' + C.bg, border: `1px solid ${C.divider}`, borderRadius: 16 }}
     >
       {/* ── Header ── */}
       <Drill manifests={manifests} />
@@ -1123,45 +881,21 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
             </div>
             <h2 className="text-[clamp(1.6rem,4vw,2.6rem)] font-bold leading-[0.93] tracking-tight" style={{ color: C.lime, fontFamily: 'var(--font-bricolage)' }}>
               {manifests.length}
-              <span className="font-normal" style={{ color: C.textGhost }}> manifest{manifests.length !== 1 ? 's' : ''}</span>
+              <span className="font-normal" style={{ color: C.lime }}> manifest{manifests.length !== 1 ? 's' : ''}</span>
             </h2>
           </div>
           </div>
 
-        {/* Market-card metric selector */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-2 sm:gap-3 mb-4 sm:mb-5">
-          {METRICS.map(({ key, label, value, delta }) => {
-            const active = activeMetric === key
-            return (
-              <button
-                key={key}
-                onClick={() => setActiveMetric(key)}
-                type="button"
-                aria-pressed={active}
-                title={`Show ${label.toLowerCase()} on the chart`}
-                className="h-full flex flex-col text-left rounded-xl sm:rounded-2xl px-3 sm:px-5 py-3 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                style={{
-                  background: active ? C.surface : 'transparent',
-                  border: `1px solid ${active ? C.accent : C.border}`,
-                }}
-              >
-                <div className="flex flex-1 items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-widest font-bold mb-3" style={{ color: active ? C.textPrimary : C.textGhost }}>
-                      {label}
-                    </p>
-                    <p className="text-[clamp(1.15rem,2.5vw,1.8rem)] font-bold tabular-nums leading-none font-mono" style={{ color: C.textPrimary }}>
-                      <AnimatedNumber value={value} />
-                    </p>
-                  </div>
-                  <div className="flex-shrink-0 text-right">
-                    <DeltaBadge value={delta} size="xs" pill />
-                  </div>
-                </div>
-                </button>
-            )
-          })}
-        </div>
+        <KpiCards
+          active={activeMetric}
+          onSelect={setActiveMetric}
+          items={METRICS.map(({ key, label, value, delta }) => ({
+            key, label,
+            value: <AnimatedNumber value={value} />,
+            delta: <DeltaBadge value={delta} size="xs" pill />,
+            spark: <Sparkline values={monthlyData.map(d => d[key])} color={METRIC_STYLE[key].color} id={'kpi-' + key} />,
+          }))}
+        />
 
         {/* Pill tabs */}
         <div className="inline-flex max-w-full overflow-x-auto rounded-full p-1 gap-1" style={{ background: C.surface, border: `1px solid ${C.divider}` }}>
@@ -1171,13 +905,18 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
               onClick={() => setActiveTab(key)}
               type="button"
               aria-pressed={activeTab === key}
-              className="px-3 sm:px-4 py-2 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider sm:tracking-widest transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="relative px-3 sm:px-4 py-2 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider sm:tracking-widest transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               style={{
-                background: activeTab === key ? C.accent : 'transparent',
+                background: 'transparent',
                 color: activeTab === key ? '#0D1117' : C.textMuted,
               }}
             >
-              {label}
+              {activeTab === key && (
+                <MotionConfig reducedMotion="user">
+                  <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-white" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+                </MotionConfig>
+              )}
+              <span className="relative">{label}</span>
             </button>
           ))}
         </div>
@@ -1202,7 +941,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
               <div className="min-w-0 flex flex-col">
                 <SectionLabel>Monthly breakdown</SectionLabel>
                 <div className="min-h-0 flex-1 rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col" style={{ border: `1px solid ${C.divider}`, background: C.surface }}>
-                  <div className="grid grid-cols-6 gap-1 py-2 px-3 sm:px-5" style={{ borderBottom: `1px solid ${C.divider}`, background: C.divider + '30' }}>
+                  <div className="grid grid-cols-6 gap-1 py-2 px-3 sm:px-5" style={{ borderBottom: `1px solid ${C.divider}`, background: 'rgba(255,255,255,0.04)' }}>
                     {['Month', 'Qty', 'CBM', 'Trips', 'Docs', 'Avg'].map(h => (
                       <span key={h} className="min-w-0 text-[9px] sm:text-[11px] uppercase tracking-wide sm:tracking-wider font-bold" style={{ color: C.textSilver }}>{h}</span>
                     ))}
@@ -1221,7 +960,7 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
                           className="grid grid-cols-6 gap-1 flex-1 items-center py-2 px-3 sm:px-5"
                           style={{
                             borderBottom: `1px solid ${C.divider}`,
-                            background: isCurr ? C.accentSoft : i % 2 === 0 ? 'transparent' : C.divider + '10',
+                            background: isCurr ? C.accentSoft : i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.015)',
                           }}
                         >
                           <span className="min-w-0 text-[11px] sm:text-[13px] font-bold" style={{ color: isCurr ? C.accent : C.textSub }}>
@@ -1235,6 +974,10 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
                                 {qDelta >= 0 ? '▲' : '▼'}{Math.abs(qDelta)}%
                               </span>
                             )}
+                            <span className="mt-1.5 block h-1 rounded-full bg-white/5">
+                              <span className="block h-full rounded-full bg-gradient-to-r from-lime-300/40 to-lime-300 transition-all duration-500"
+                                style={{ width: (d.totalQty / Math.max(...monthlyBreakdown.map(x => x.totalQty), 1)) * 100 + '%' }} />
+                            </span>
                           </span>
                           <span className="min-w-0 text-[11px] sm:text-[13px] tabular-nums" style={{ color: C.textSub }}>{fmtNum(d.totalCbm)}</span>
                           <span className="min-w-0 text-[11px] sm:text-[13px] tabular-nums" style={{ color: C.textSub }}>{d.totalTrips}</span>

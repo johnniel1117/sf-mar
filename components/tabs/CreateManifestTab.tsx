@@ -15,11 +15,11 @@ import { RouteLoadingOverlay } from '@/components/RouteLoadingOverlay'
 // to one of these.
 const C = {
   bg:           '#0D1117',
-  surface:      '#161B22',
+  surface:      'rgba(255,255,255,0.035)',
   surfaceHover: '#21262D',
-  border:       '#30363D',
+  border:       'rgba(255,255,255,0.12)',
   borderHover:  '#8B949E',
-  divider:      '#21262D',
+  divider:      'rgba(255,255,255,0.07)',
 
   accent:       '#FFFFFF',
   accentHover:  '#E5E7EB',
@@ -52,6 +52,9 @@ const C = {
   mar:   '#9D7BF8',
 } as const
 
+const PANEL_BG =
+  'radial-gradient(90% 55% at 0% 0%, rgba(157,123,248,0.16), transparent 70%), radial-gradient(70% 45% at 100% 0%, rgba(96,165,250,0.12), transparent 70%), #0D1117'
+
 // Shared scale so every panel/button/input/pill uses the same corner radius,
 // and every transition uses the same duration + easing.
 const RADIUS = { panel: '10px', control: '8px', pill: '999px' } as const
@@ -62,7 +65,7 @@ const TRANSITION_MED = `all 260ms ${EASE}`
 // Reusable class strings so spacing/typography stays identical everywhere
 // the same kind of element appears.
 const CX = {
-  panel: 'p-5 sm:p-6 rounded-[10px]',
+  panel: 'p-5 sm:p-6 rounded-[10px] bg-white/[0.035]',
   microLabel: 'text-[10px] uppercase tracking-[0.2em] font-semibold',
   smallLabel: 'text-[11px] font-semibold',
   transition: 'transition-all duration-[180ms] ease-out',
@@ -136,7 +139,7 @@ function ManualEntryModal({ isOpen, onClose, onSave, documentNumber, quantity, c
       <div
         className="w-full max-w-md p-6"
         style={{
-          background: C.surface,
+          background: '#161B22',
           border: `1px solid ${C.border}`,
           borderRadius: RADIUS.panel,
           boxShadow: '0 32px 64px rgba(0,0,0,0.5)',
@@ -711,7 +714,7 @@ export function CreateManifestTab({
       )}
 
       {/* Outer card — fills parent height, header/nav pinned, body scrolls */}
-      <div className="flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl" style={{ background: C.bg, border: `1px solid ${C.border}` }}>
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl" style={{ background: PANEL_BG, border: `1px solid ${C.border}` }}>
 
         {/* ── Header (fixed) ── */}
         <div className="flex-shrink-0 px-5 sm:px-8 pt-5 sm:pt-6 pb-4" style={{ borderBottom: `1px solid ${C.border}` }}>
@@ -721,7 +724,7 @@ export function CreateManifestTab({
             <div>
               <div className="flex items-center gap-2.5 mb-3">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.amber }} />
                   <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.mar }} />
                 </span>
                 <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold">
@@ -861,7 +864,7 @@ export function CreateManifestTab({
                     {truckerDropdownOpen && (
                       <div
                         className="absolute top-full left-0 right-0 mt-1.5 overflow-hidden shadow-lg z-10 rounded-[8px]"
-                        style={{ background: C.surface, border: `1px solid ${C.border}` }}
+                        style={{ background: '#161B22', border: `1px solid ${C.border}` }}
                       >
                         {filteredTruckers.length > 0 ? (
                           filteredTruckers.map((option) => (
@@ -960,7 +963,7 @@ export function CreateManifestTab({
                     {truckTypeDropdownOpen && (
                       <div
                         className="absolute top-full left-0 right-0 mt-1.5 overflow-hidden shadow-lg z-10 rounded-[8px]"
-                        style={{ background: C.surface, border: `1px solid ${C.border}` }}
+                        style={{ background: '#161B22', border: `1px solid ${C.border}` }}
                       >
                         {filteredTruckTypes.length > 0 ? (
                           filteredTruckTypes.map((option) => (

@@ -18,11 +18,11 @@ const supabase = createClient(
 // ── Design tokens ─────────────────────────────────────────────────────────────
 const C = {
   bg:           '#0D1117',
-  surface:      '#161B22',
+  surface:      'rgba(255,255,255,0.035)',
   surfaceHover: '#21262D',
-  border:       '#30363D',
-  divider:      '#21262D',
-  accent:       '#9d7bf8',
+  border:       'rgba(255,255,255,0.12)',
+  divider:      'rgba(255,255,255,0.07)',
+  accent:       '#FFFFFF',
   amber:        '#C1F85C',
   warning:      '#F5A623',
   textPrimary:  '#C9D1D9',
@@ -33,10 +33,13 @@ const C = {
   inputBg:      '#0D1117',
   inputBorder:  '#30363D',
   inputText:    '#C9D1D9',
-  inputFocus:   '#1F6FEB',
-  stripeEven:   '#161B22',
-  stripeOdd:    '#0D1117',
+  inputFocus:   '#FFFFFF',
+  stripeEven:   'rgba(255,255,255,0.035)',
+  stripeOdd:    'transparent',
 }
+
+const PANEL_BG =
+  'radial-gradient(90% 55% at 0% 0%, rgba(157,123,248,0.16), transparent 70%), radial-gradient(70% 45% at 100% 0%, rgba(96,165,250,0.12), transparent 70%), #0D1117'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -715,7 +718,7 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
   const canExport = dayGroups.length > 0 && !loading
 
   return (
-    <div className="min-h-full flex flex-col" style={{ background: C.bg }}>
+    <div className="min-h-full flex flex-col" style={{ background: PANEL_BG }}>
 
       {/* ══ HEADER ══════════════════════════════════════════════════════════════ */}
       <div
@@ -725,7 +728,8 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
             : ''
         }`}
         style={{
-          background: C.bg,
+          background: isHeaderCompact ? 'rgba(13,17,23,0.9)' : 'transparent',
+          backdropFilter: 'blur(16px)',
           borderBottom: isHeaderCompact ? `1px solid ${C.divider}` : 'none',
         }}
       >
@@ -791,7 +795,7 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
               : 'px-4 sm:px-8 py-2'
           }`}
           style={{
-            background: C.bg,
+            background: 'transparent',
             borderBottom: isHeaderCompact ? 'none' : `1px solid ${C.divider}`,
           }}
         >
@@ -802,7 +806,7 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
               value={selectedMonth}
               onChange={e => { setSelectedMonth(e.target.value); setExpandedDay(null) }}
               className="h-9 pl-10 pr-4 text-[13px] font-medium appearance-none cursor-pointer outline-none rounded-md transition-colors"
-              style={{ background: C.surface, border: `1px solid ${C.border}`, color: C.textSilver }}
+              style={{ background: '#161B22', border: `1px solid ${C.border}`, color: C.textSilver }}
               onFocus={e => (e.currentTarget.style.borderColor = C.inputFocus)}
               onBlur={e  => (e.currentTarget.style.borderColor = C.border)}
             >
@@ -851,7 +855,7 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
           style={{
             gridTemplateColumns: '1fr 80px 64px 64px 72px 20px',
             borderBottom: `1px solid ${C.border}`,
-            background: `${C.surface}80`,
+            background: 'rgba(255,255,255,0.04)',
             color: C.textMuted,
           }}>
           <span>Dispatch Date</span>

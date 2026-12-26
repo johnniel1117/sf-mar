@@ -14,17 +14,19 @@ import * as XLSX from 'xlsx-js-style'
 // design tokens (match CreateManifestTab)
 const C = {
   bg:           '#0D1117',
-  surface:      '#161B22',
+  surface:      'rgba(255,255,255,0.035)',
   surfaceHover: '#21262D',
-  border:       '#30363D',
+  border:       'rgba(255,255,255,0.12)',
   borderHover:  '#8B949E',
-  divider:      '#21262D',
+  divider:      'rgba(255,255,255,0.07)',
+  stripeEven:   'rgba(255,255,255,0.035)',
+stripeOdd:    'transparent',
 
-  accent:       '#9d7bf8',
-  accentHover:  '#b39eff',
-  accentGlow:   'rgba(157,123,248,0.25)',
-  accentBg:     'rgba(157,123,248,0.08)',
-  accentBorder: 'rgba(157,123,248,0.30)',
+  accent:       '#FFFFFF',
+  accentHover:  '#FFFFFF',
+  accentGlow:   'rgba(255,255,255,0.25)',
+  accentBg:     'rgba(255,255,255,0.08)',
+  accentBorder: 'rgba(255,255,255,0.30)',
 
   amber:        '#C1F85C',
 
@@ -37,12 +39,12 @@ const C = {
   inputBg:      '#0D1117',
   inputBorder:  '#30363D',
   inputText:    '#C9D1D9',
-  inputFocus:   '#1F6FEB',
+  inputFocus:   '#FFFFFF',
 
-  stripeEven:   '#161B22',
-  stripeOdd:    '#0D1117',
 }
-
+const PANEL_BG =
+  'radial-gradient(90% 55% at 0% 0%, rgba(157,123,248,0.16), transparent 70%), radial-gradient(70% 45% at 100% 0%, rgba(96,165,250,0.12), transparent 70%), #0D1117'
+  
 const MONTHS = [
   'All Months','January','February','March','April','May','June',
   'July','August','September','October','November','December',
@@ -751,7 +753,7 @@ function FilterDropdown({ selectedMonth, onMonthChange, months }: {
             onClick={() => { onMonthChange(month); setIsOpen(false) }}
             className={`w-full px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-widest transition-colors ${
               selectedMonth === month
-                ? 'text-[#9d7bf8] bg-[#9d7bf8]/6'
+                ? 'text-[#FFFFFF] bg-[#FFFFFF]/6'
                 : 'text-[#B1BAC4] hover:bg-[#21262D] hover:text-[#C9D1D9]'
             }`}
           >
@@ -818,7 +820,7 @@ function ManifestRow({
 
   return (
     <div
-      className={`group border-b transition-colors duration-150 ${expanded ? 'bg-[#21262D]' : 'hover:bg-[#21262D]'}`}
+      className={`group border-b transition-colors duration-150 ${expanded ? 'bg-white/[0.05]' : 'hover:bg-white/[0.04]'}`}
       style={{ borderColor: C.divider }}
     >
       {/* ── Collapsed Row ── */}
@@ -879,7 +881,7 @@ function ManifestRow({
             <div className="mb-7 sm:mb-8 overflow-x-auto" style={{ border: `1px solid ${C.divider}` }}>
               <div
                 className="min-w-[620px] grid grid-cols-[48px_minmax(140px,1.3fr)_minmax(120px,1fr)_72px_80px] py-3 px-3"
-                style={{ background: '#1C2128', borderBottom: `1px solid ${C.divider}` }}
+                style={{ background: 'rgba(255,255,255,0.04)', borderBottom: `1px solid ${C.divider}` }}
               >
                 {['#', 'Ship To', 'DN / TRA', 'Qty', 'Disp.'].map(h => (
                   <span key={h} className="text-[11px] uppercase tracking-wider font-bold" style={{ color: C.textSilver }}>{h}</span>
@@ -941,7 +943,7 @@ function ManifestRow({
                           }}
                         >
                           <div className="overflow-hidden" style={{ border: `1px solid ${C.divider}`, background: C.bg }}>
-                            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_70px] py-2 px-3" style={{ background: '#1C2128' }}>
+                            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_70px] py-2 px-3" style={{ background: 'rgba(255,255,255,0.04)' }}>
                               <span className="text-[11px] uppercase tracking-wider font-bold flex items-center gap-1.5" style={{ color: C.textSilver }}>
                                 Material Code
                               </span>
@@ -1571,7 +1573,7 @@ export function SavedManifestsTab({
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="border rounded-2xl overflow-hidden flex flex-col h-full" style={{ background: C.bg, borderColor: C.divider }}>
+    <div className="border rounded-2xl overflow-hidden flex flex-col h-full" style={{ background: PANEL_BG, borderColor: C.divider }}>
       <style>{AI_STYLES}</style>
 
       <div
@@ -1598,7 +1600,8 @@ export function SavedManifestsTab({
             : ''
         }`}
         style={{
-          background: C.bg,
+          background: isHeaderCompact ? 'rgba(13,17,23,0.9)' : 'transparent',
+          backdropFilter: isHeaderCompact ? 'blur(12px)' : 'none',
           borderBottom: isHeaderCompact ? `1px solid ${C.divider}` : 'none',
         }}
       >
@@ -1622,8 +1625,8 @@ export function SavedManifestsTab({
               }`}
             >
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.accent }} />
-                <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: C.accent }} />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50" style={{ background: C.amber }} />
+                <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: '#9D7BF8' }} />
               </span>
               <p className="text-[10px] uppercase tracking-[0.3em] text-white font-bold">Trip Manifest</p>
             </div>
@@ -1723,7 +1726,7 @@ export function SavedManifestsTab({
       : 'px-5 sm:px-8 py-2'
   }`}
   style={{
-    background: C.bg,
+    background: 'transparent',
     borderBottom: isHeaderCompact ? 'none' : `1px solid ${C.divider}`,
   }}
 >
@@ -1786,8 +1789,8 @@ export function SavedManifestsTab({
           ? aiMode
             ? `0 0 0 1px ${C.accentBorder},
                0 0 22px ${C.accentGlow},
-               inset 0 0 20px rgba(157,123,248,0.025)`
-            : `0 0 0 3px rgba(31,111,235,0.12)`
+               inset 0 0 20px rgba(255,255,255,0.025)`
+            : `0 0 0 3px rgba(255,255,255,0.12)`
           : 'none',
 
         transform: searchFocused
@@ -2012,7 +2015,7 @@ export function SavedManifestsTab({
             : '1px solid transparent',
 
           boxShadow: aiMode
-            ? `0 0 10px rgba(157,123,248,0.12)`
+            ? `0 0 10px rgba(255,255,255,0.12)`
             : 'none',
 
           transition:
@@ -2288,7 +2291,7 @@ export function SavedManifestsTab({
                   onClick={() => setCurrentPage(page)}
                   className={`w-8 h-8 text-[11px] font-bold uppercase tracking-widest transition-all ${
                     currentPage === page
-                      ? 'text-white'
+                      ? 'text-[#0D1117]'
                       : 'border border-[#282828] text-[#9A9A9A] hover:border-[#6A6A6A] hover:text-white'
                   }`}
                   style={{
