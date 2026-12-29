@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   FileSpreadsheet, AlertTriangle, Truck, LogOut,
   TrendingUp, ArrowUpRight, ArrowDownRight, X, ClipboardList, BarChart3,
@@ -12,6 +13,7 @@ import LogoGridBackground from './LogoBackground'
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal'
 import { OutboundAnalyticsPanel } from '@/components/OutboundAnalytics'
 import type { TripManifest } from '@/lib/services/tripManifestService'
+import { TripManifestNotifications } from '@/components/TripManifestNotifications'
 
 
 // ── Hooks ─────────────────────────────────────────────────────────────────────
@@ -25,18 +27,6 @@ function useGreeting() {
     else setGreeting('Good Evening')
   }, [])
   return greeting
-}
-
-function useTime() {
-  const [time, setTime] = useState('')
-  useEffect(() => {
-    const tick = () =>
-      setTime(new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }))
-    tick()
-    const id = setInterval(tick, 1000)
-    return () => clearInterval(id)
-  }, [])
-  return time
 }
 
 function useCountUp(target: number, duration = 1200, delay = 0) {
@@ -219,12 +209,13 @@ function OutboundSidebar({ manifests, onExpand }: { manifests: TripManifest[]; o
 interface LandingClientProps {
   displayName: string
   role?: string
+  viewerId?: string
   manifests?: TripManifest[]
 }
 
-export function LandingClient({ displayName, role, manifests = [] }: LandingClientProps) {
+export function LandingClient({ displayName, role, viewerId, manifests = [] }: LandingClientProps) {
+  const router = useRouter()
   const greeting = useGreeting()
-  const time     = useTime()
   const [showSignOutModal,   setShowSignOutModal]   = useState(false)
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false)
   const [hoveredService, setHoveredService] = useState<(typeof SERVICES)[number] | null>(null)
@@ -312,7 +303,18 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
             </div>
 
             <div className="flex items-center gap-4 sm:gap-5">
-              <span className="hidden sm:block text-[11px] text-[#6E7681] tabular-nums">{time}</span>
+              {role?.toLowerCase() === 'viewer' && viewerId && (
+                <TripManifestNotifications
+                  manifests={manifests}
+                  onOpenManifest={manifest => {
+                    if (manifest.id) {
+                      router.push(`/trip-manifest?manifestId=${encodeURIComponent(manifest.id)}`)
+                    } else {
+                      router.push('/trip-manifest')
+                    }
+                  }}
+                />
+              )}
 
               <div className="flex items-center gap-2.5">
                 <div

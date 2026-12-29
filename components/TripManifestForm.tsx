@@ -20,6 +20,7 @@ import { ViewManifestModal } from '@/components/modals/ViewManifestModal'
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal'
 import { DownloadModal, DownloadType } from '@/components/modals/DownloadManifestModal'
 import { OutboundAnalyticsPanel } from '@/components/OutboundAnalytics'
+// import { TripManifestNotifications } from '@/components/TripManifestNotifications'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -183,7 +184,7 @@ function NavChip({
   )
 }
 
-export default function TripManifestForm({ role }: { role?: string }) {
+export default function TripManifestForm({ role, viewerId }: { role?: string; viewerId?: string }) {
   const isViewer = role?.toLowerCase() === 'viewer'
 
   const [currentStep, setCurrentStep]             = useState<Step>(1)
@@ -454,6 +455,33 @@ export default function TripManifestForm({ role }: { role?: string }) {
   }, [])
 
   useEffect(() => {
+    const manifestId = new URLSearchParams(window.location.search).get('manifestId')
+    if (!manifestId) return
+
+    let cancelled = false
+    const openRequestedManifest = async () => {
+      const { data, error } = await supabase
+        .from('trip_manifests')
+        .select('*')
+        .eq('id', manifestId)
+        .single()
+
+      if (cancelled) return
+      if (error || !data) {
+        showToast('Could not open the selected manifest.', 'error')
+        return
+      }
+
+      setActiveTab('saved')
+      setViewingManifest(data as TripManifest)
+      setShowViewModal(true)
+    }
+
+    void openRequestedManifest()
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
     if (currentStep === 2 && barcodeInputRef.current) barcodeInputRef.current.focus()
   }, [currentStep])
 
@@ -658,10 +686,10 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
       {/* ── Nav ── */}
       <nav
-  className={`relative flex-shrink-0 z-[60] flex items-center px-5 sm:px-4 gap-2 sm:gap-4 overflow-hidden transition-[height,opacity,border-color,box-shadow] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+  className={`relative flex-shrink-0 z-[60] flex items-center px-5 sm:px-4 gap-2 sm:gap-4 transition-[height,opacity,border-color,box-shadow] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
     navigationHidden
-      ? 'h-0 opacity-0 pointer-events-none'
-      : 'h-[73px] opacity-100'
+      ? 'h-0 opacity-0 pointer-events-none overflow-hidden'
+      : 'h-[73px] opacity-100 overflow-visible'
   }`}
   style={{
     background: C.bg,
@@ -694,53 +722,7 @@ export default function TripManifestForm({ role }: { role?: string }) {
 
         <div className="flex-1" />
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          {activeTab === 'create' && manifest.items.length > 0 && (
-            <NavChip
-              icon={<Package className="w-3.5 h-3.5" />}
-              label="Total CBM"
-              value={grandTotalCBM.toFixed(4)}
-              tone="accent"
-            />
-          )}
-
-          {activeTab === 'create' && manifest.manifest_number && (
-            <NavChip
-              icon={<FileText className="w-3.5 h-3.5" />}
-              label="No."
-              value={manifest.manifest_number}
-            />
-          )}
-
-          {isEditMode && (
-            <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full flex-shrink-0"
-              style={{ border: `1px solid ${C.warning}40`, background: C.warningGlow }}
-            >
-              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: C.warning }} />
-              <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: C.warning }}>Editing</span>
-            </div>
-          )}
-
-          <button
-            onClick={() => {
-              setNavigationHidden(false)
-              setActiveTab('analytics')
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-bold uppercase tracking-widest transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#9d7bf8]"
-            style={{
-              borderColor: activeTab === 'analytics' ? C.accent : C.border,
-              color: activeTab === 'analytics' ? C.accent : C.textSub,
-              backgroundColor: activeTab === 'analytics' ? C.accentGlow : 'transparent',
-              boxShadow: activeTab === 'analytics' ? `0 0 0 1px ${C.accent}20` : 'none',
-            }}
-            onMouseEnter={e => { if (activeTab !== 'analytics') { e.currentTarget.style.borderColor = C.borderHover; e.currentTarget.style.color = C.textPrimary } }}
-            onMouseLeave={e => { if (activeTab !== 'analytics') { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.textSub } }}
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Analytics</span>
-          </button>
-        </div>
+        
       </nav>
 
       {/* ── Body ── */}

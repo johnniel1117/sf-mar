@@ -47,10 +47,33 @@ export default function LoginPage() {
   const router = useRouter()
   const supabase = createClient()
 
+  useEffect(() => {
+    let active = true
+
+    const redirectIfAlreadySignedIn = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (active && session) router.replace('/')
+    }
+
+    void redirectIfAlreadySignedIn()
+
+    return () => {
+      active = false
+    }
+  }, [router, supabase])
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
+
+    // A session may have been established in another tab after this page
+    // loaded. Reuse it instead of signing in again and rotating its refresh token.
+    const { data: { session } } = await supabase.auth.getSession()
+    if (session) {
+      router.replace('/')
+      return
+    }
 
     const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password })
 

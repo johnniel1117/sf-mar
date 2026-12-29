@@ -121,7 +121,7 @@ export function DownloadModal({
                   if (!active) e.currentTarget.style.background = C.surface
                 }}
                 onMouseLeave={e => {
-                  e.currentTarget.style.paddingLeft = active ? '2rem' : undefined
+                  e.currentTarget.style.paddingLeft = active ? '2rem' : ''
                   if (!active) e.currentTarget.style.background = 'transparent'
                 }}
               >

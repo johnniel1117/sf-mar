@@ -41,6 +41,7 @@ export default async function page() {
     <LandingClient
       displayName={profile?.full_name || profile?.email || 'User'}
       role={profile?.role}
+      viewerId={profile?.id}
       manifests={manifests}
     />
   )
