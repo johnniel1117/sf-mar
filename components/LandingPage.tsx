@@ -290,6 +290,12 @@ export function LandingClient({ displayName, role, manifests = [] }: LandingClie
         <LogoGridBackground />
       </div>
       <div className="fixed inset-0 bg-gradient-to-br from-[#0D1117]/5 via-[#0D1117]/95 to-[#0D1117] pointer-events-none" />
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{
+          background: 'radial-gradient(75% 48% at 0% 0%, rgba(157,123,248,0.12), transparent 72%), radial-gradient(60% 42% at 100% 8%, rgba(96,165,250,0.075), transparent 72%), radial-gradient(72% 45% at 72% 100%, rgba(157,123,248,0.065), transparent 74%)',
+        }}
+      />
       <div className="fixed top-0 right-0 w-[800px] h-[800px] bg-[#0D1117]/15 rounded-full blur-[120px] pointer-events-none" />
       <div className="fixed bottom-0 left-0 w-[600px] h-[600px] bg-[#0D1117]/15 rounded-full blur-[100px] pointer-events-none" />
 
