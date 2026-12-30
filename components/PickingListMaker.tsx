@@ -203,7 +203,7 @@ const SUMMARY_STYLES = `
 
   .summary-table { width: 100%; border-collapse: collapse; font-size: 10px; }
   .summary-table thead tr { background: #000; color: #fff; }
-  .summary-table th { padding: 7px 10px; font-size: 8px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; text-align: left; white-space: nowrap; }
+  .summary-table th { padding: 7px 10px; font-size: 8px; font-weight: 700, letter-spacing: 0.18em; text-transform: uppercase; text-align: left; white-space: nowrap; }
   .summary-table th.center { text-align: center; }
   .summary-table th.right { text-align: right; }
 
@@ -222,7 +222,7 @@ const SUMMARY_STYLES = `
   .item-row td.desc { font-size: 10px; }
   .item-row td.location { text-align: center; font-family: 'DM Mono', monospace; font-size: 9px; width: 60px; }
   .item-row td.category { text-align: center; font-size: 9px; width: 90px; }
-  .item-row td.qty { text-align: right; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 600; width: 50px; padding-right: 14px; }
+  .item-row td.qty { text-align: right; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 600; width: 50px; }
 
   /* DN subtotal */
   .dn-subtotal-row td { padding: 5px 10px; background: #e8e8e8; border-top: 0.5px solid #aaa; border-bottom: 1.5px solid #000; }
@@ -482,34 +482,69 @@ function DropZone({ onFile, loaded, fileName }: { onFile: (f: File) => void; loa
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          inputRef.current?.click()
+        }
+      }}
       onDragOver={e => { e.preventDefault(); setDragging(true) }}
-      onDragLeave={() => setDragging(false)}
+      onDragLeave={e => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false)
+      }}
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
-      className="relative cursor-pointer transition-all duration-200"
+      className="relative cursor-pointer overflow-hidden rounded-xl outline-none transition-all duration-300 focus-visible:ring-2 focus-visible:ring-[#9d7bf8]/60"
       style={{
-        border:     `1px solid ${loaded ? C.borderHover : dragging ? C.inputFocus : C.border}`,
-        background: dragging ? `${C.inputFocus}08` : C.surface,
-        padding: '16px',
+        border: `1px dashed ${loaded ? C.amber : dragging ? C.inputFocus : C.border}`,
+        background: dragging
+          ? 'linear-gradient(135deg, rgba(157,123,248,0.12), rgba(96,165,250,0.08))'
+          : loaded
+            ? 'linear-gradient(135deg, rgba(193,248,92,0.07), rgba(255,255,255,0.025))'
+            : 'rgba(255,255,255,0.025)',
+        padding: '18px',
+        boxShadow: dragging ? '0 0 0 4px rgba(157,123,248,0.08), inset 0 0 32px rgba(157,123,248,0.05)' : 'none',
       }}
     >
       <input ref={inputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }}
         onChange={e => { if (e.target.files?.[0]) onFile(e.target.files[0]) }} />
 
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 flex items-center justify-center flex-shrink-0"
-          style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${C.border}` }}>
+      <div className="flex items-center gap-4 sm:gap-5">
+        <div
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 sm:h-14 sm:w-14"
+          style={{
+            background: loaded ? 'rgba(193,248,92,0.12)' : dragging ? 'rgba(157,123,248,0.14)' : 'rgba(255,255,255,0.045)',
+            border: `1px solid ${loaded ? 'rgba(193,248,92,0.28)' : dragging ? 'rgba(157,123,248,0.35)' : C.border}`,
+            transform: dragging ? 'scale(1.05)' : 'scale(1)',
+          }}
+        >
           {loaded
-            ? <CheckCircle2 className="w-4 h-4" style={{ color: C.textSilver }} />
-            : <FileSpreadsheet className="w-4 h-4" style={{ color: C.textGhost }} />}
+            ? <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" style={{ color: C.amber }} />
+            : <FileSpreadsheet className="h-5 w-5 sm:h-6 sm:w-6" style={{ color: dragging ? '#9d7bf8' : C.textSub }} />}
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate leading-snug" style={{ color: loaded ? C.textPrimary : C.textSilver }}>
-            {loaded ? fileName : 'DN Reference File'}
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold leading-snug" style={{ color: loaded ? C.textPrimary : C.white }}>
+            {dragging ? 'Drop workbook here' : loaded ? fileName : 'Upload DN reference workbook'}
           </p>
-          <p className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>
-            {loaded ? 'Click to replace' : 'DN_Info Excel (.xlsx)'}
+          <p className="mt-1 text-[11px] leading-relaxed" style={{ color: C.textMuted }}>
+            {loaded ? 'Workbook loaded · Click or drop to replace' : 'Drag and drop an Excel file, or browse from your device'}
           </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <span
+              className="rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em]"
+              style={{
+                background: loaded ? 'rgba(193,248,92,0.12)' : 'rgba(255,255,255,0.055)',
+                border: `1px solid ${loaded ? 'rgba(193,248,92,0.24)' : C.border}`,
+                color: loaded ? C.amber : C.textSilver,
+              }}
+            >
+              {loaded ? 'Ready' : 'Browse file'}
+            </span>
+            <span className="text-[9px] font-mono uppercase" style={{ color: C.textGhost }}>.xlsx · .xls</span>
+          </div>
         </div>
       </div>
     </div>
@@ -656,7 +691,7 @@ function SummaryPreview({ entries, onClose, onPrint }: {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-export function PickingListMaker() {
+export function PickingListMaker({ embedded = false }: { embedded?: boolean } = {}) {
   const { getMaterialInfo } = useMaterialMappings()
   const [dnInfoMap,      setDnInfoMap]      = useState<DNRefMap | null>(null)
   const [dnInfoFile,     setDnInfoFile]     = useState<string | null>(null)
@@ -767,7 +802,7 @@ export function PickingListMaker() {
   const availableDNs = dnInfoMap ? Object.keys(dnInfoMap).length : 0
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden" style={{ backgroundColor: C.bg }}>
+    <div className={embedded ? "h-full min-h-0 overflow-hidden" : "h-screen flex flex-col overflow-hidden"} style={{ backgroundColor: C.bg }}>
 
       {/* Summary modal */}
       {showSummary && selectedEntries.length > 0 && (
@@ -782,36 +817,44 @@ export function PickingListMaker() {
       )}
 
       {/* ── Nav ── */}
-      <nav className="relative flex-shrink-0 h-16 z-[60] flex items-center px-4 sm:px-6 gap-3 sm:gap-4"
-        style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}>
-        <Link href="/" className="p-2 rounded-full transition-colors flex-shrink-0 hover:bg-[#21262D]"
-          style={{ color: C.textSub }} title="Home">
-          <Home className="w-4 h-4 transition-colors" />
-        </Link>
-        <div className="w-px h-4 flex-shrink-0 hidden sm:block" style={{ backgroundColor: C.divider }} />
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <img src="/sf-light.png" alt="SF Express" className="h-5 w-auto" />
-          <div className="w-px h-4 hidden sm:block" style={{ backgroundColor: C.divider }} />
-          <p className="text-xs font-semibold hidden sm:block" style={{ color: C.textSub }}>Picking List</p>
-        </div>
-      </nav>
+      {!embedded && (
+        <nav className="relative flex-shrink-0 h-16 z-[60] flex items-center px-4 sm:px-6 gap-3 sm:gap-4"
+          style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}>
+          <Link href="/" className="p-2 rounded-full transition-colors flex-shrink-0 hover:bg-[#21262D]"
+            style={{ color: C.textSub }} title="Home">
+            <Home className="w-4 h-4 transition-colors" />
+          </Link>
+          <div className="w-px h-4 flex-shrink-0 hidden sm:block" style={{ backgroundColor: C.divider }} />
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <img src="/sf-light.png" alt="SF Express" className="h-5 w-auto" />
+            <div className="w-px h-4 hidden sm:block" style={{ backgroundColor: C.divider }} />
+            <p className="text-xs font-semibold hidden sm:block" style={{ color: C.textSub }}>Picking List</p>
+          </div>
+        </nav>
+      )}
 
       {/* ── Body ── */}
-      <div className="flex-1 min-h-0 p-4 sm:p-6">
+      <div className={embedded ? "h-full min-h-0" : "flex-1 min-h-0 p-4 sm:p-6"}>
         <div className="h-full min-h-0 overflow-hidden rounded-2xl flex flex-col"
-          style={{ background: C.bg, border: `1px solid ${C.divider}` }}>
+          style={{
+            background: 'radial-gradient(90% 55% at 0% 0%, rgba(157,123,248,0.16), transparent 70%), radial-gradient(70% 45% at 100% 0%, rgba(96,165,250,0.12), transparent 70%), ' + C.bg,
+            border: `1px solid ${C.divider}`,
+          }}>
           <div className="flex-1 min-h-0 overflow-y-auto"
             onScroll={e => setHeaderCompact(e.currentTarget.scrollTop > 40)}>
             {/* Card header */}
             <div className={`sticky top-0 z-30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-all duration-300 ${headerCompact ? 'px-4 sm:px-6 py-3' : 'px-5 sm:px-8 py-4'}`}
-              style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}>
+              style={{
+                background: 'transparent',
+                borderBottom: `1px solid ${C.divider}`,
+              }}>
               <div className="min-w-0">
                 <h2 className={`font-bold tracking-tight transition-all duration-300 ${headerCompact ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl'}`}
                   style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
                   Generate Picking Lists
                 </h2>
-                {processed && (
-                  <p className="text-[11px] mt-1 truncate" style={{ color: C.textMuted }}>
+                {processed && !headerCompact && (
+                  <p className="text-[11px] mt-1 truncate transition-opacity duration-150" style={{ color: C.textMuted }}>
                     {matchedDNs.length} matched · {selected.size} selected · {totalSelectedQty.toLocaleString()} total qty
                     {unmatchedDNs.length > 0 ? ` · ${unmatchedDNs.length} not found` : ''}
                   </p>

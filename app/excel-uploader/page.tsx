@@ -1,5 +1,5 @@
-import { SerialListPrinter } from '@/components/excel-uploader'
+import { WarehouseDocumentTools } from '@/components/WarehouseDocumentTools'
 
 export default function ExcelUploaderPage() {
-  return <SerialListPrinter />
+  return <WarehouseDocumentTools initialTab="serial" />
 }

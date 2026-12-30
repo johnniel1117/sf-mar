@@ -1,5 +1,5 @@
-import { PickingListMaker } from '@/components/PickingListMaker'
+import { WarehouseDocumentTools } from '@/components/WarehouseDocumentTools'
 
 export default function PickingListPage() {
-  return <PickingListMaker />
+  return <WarehouseDocumentTools initialTab="picking" />
 }

@@ -55,36 +55,26 @@ function useCountUp(target: number, duration = 1200, delay = 0) {
 
 const MONTH_LABELS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
-// Order: Picking List → Serial List → Trip Manifest → Accrual Report → Damage Report
+// Order: Warehouse Documents → Trip Manifest → Accrual Report → Category & CBM
 const SERVICES = [
   {
-    href: '/picking-list', label: 'Picking List', desc: 'Generate picking lists from booking data',
+    href: '/picking-list', label: 'Warehouse Documents', desc: 'Create picking lists and serial lists',
     icon: ClipboardList, index: '01',
-    preview: ['Match delivery note numbers', 'Review matched items and quantities', 'Export or print picking lists'],
-  },
-  {
-    href: '/excel-uploader', label: 'Serial List', desc: 'Upload and process barcode data',
-    icon: FileSpreadsheet, index: '02',
-    preview: ['Upload barcode spreadsheets', 'Match serials to delivery notes', 'Retrieve saved records and print'],
+    preview: ['Switch between Picking List and Serial List', 'Match delivery notes or retrieve saved records', 'Review, export, and print warehouse documents'],
   },
   {
     href: '/trip-manifest', label: 'Trip Manifest', desc: 'Manage and track shipment details',
-    icon: Truck, index: '03',
+    icon: Truck, index: '02',
     preview: ['Create a trip and add delivery documents', 'Review and save shipment details', 'Browse saved manifests and analytics'],
   },
   {
     href: '/accrual-report', label: 'Accrual Report', desc: 'Generate accrual reports from booking data',
-    icon: BarChart3, index: '04',
+    icon: BarChart3, index: '03',
     preview: ['Generate reports from booking data', 'Review dispatch quantities and volume', 'Export report details'],
   },
-  // {
-  //   href: '/damage-report', label: 'Damage Report', desc: 'Document and track damaged products',
-  //   icon: AlertTriangle, index: '05',
-  //   preview: ['Create and track damage reports', 'Review saved reports', 'Manage material mappings'],
-  // },
   {
     href: '/category-mapping', label: 'Category & CBM', desc: 'Edit product categories and cubic-meter values',
-    icon: Tags, index: '06',
+    icon: Tags, index: '04',
     preview: ['Search product material codes', 'Edit models, categories, and CBM', 'Add or delete product mappings'],
   },
 ]

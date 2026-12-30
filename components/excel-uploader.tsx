@@ -436,34 +436,69 @@ function DropZone({ onFile, loaded, fileName }: DropZoneProps) {
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          inputRef.current?.click()
+        }
+      }}
       onDragOver={e => { e.preventDefault(); setDragging(true) }}
-      onDragLeave={() => setDragging(false)}
+      onDragLeave={e => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false)
+      }}
       onDrop={handleDrop}
       onClick={() => inputRef.current?.click()}
-      className="relative cursor-pointer transition-all duration-200"
+      className="relative cursor-pointer overflow-hidden rounded-xl outline-none transition-all duration-300 focus-visible:ring-2 focus-visible:ring-[#9d7bf8]/60"
       style={{
-        border:     `1px solid ${loaded ? C.borderHover : dragging ? C.inputFocus : C.border}`,
-        background: dragging ? `${C.inputFocus}10` : C.surface,
-        padding: '20px 18px',
+        border: `1px dashed ${loaded ? C.amber : dragging ? C.inputFocus : C.border}`,
+        background: dragging
+          ? 'linear-gradient(135deg, rgba(157,123,248,0.12), rgba(96,165,250,0.08))'
+          : loaded
+            ? 'linear-gradient(135deg, rgba(193,248,92,0.07), rgba(255,255,255,0.025))'
+            : 'rgba(255,255,255,0.025)',
+        padding: '18px',
+        boxShadow: dragging ? '0 0 0 4px rgba(157,123,248,0.08), inset 0 0 32px rgba(157,123,248,0.05)' : 'none',
       }}
     >
       <input ref={inputRef} type="file" accept=".xlsx,.xls" style={{ display: 'none' }}
         onChange={e => { if (e.target.files?.[0]) onFile(e.target.files[0]) }} />
 
-      <div className="flex items-start gap-3">
-        <div className="w-8 h-8 flex items-center justify-center flex-shrink-0 mt-0.5"
-          style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${C.border}` }}>
+      <div className="flex items-center gap-4 sm:gap-5">
+        <div
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 sm:h-14 sm:w-14"
+          style={{
+            background: loaded ? 'rgba(193,248,92,0.12)' : dragging ? 'rgba(157,123,248,0.14)' : 'rgba(255,255,255,0.045)',
+            border: `1px solid ${loaded ? 'rgba(193,248,92,0.28)' : dragging ? 'rgba(157,123,248,0.35)' : C.border}`,
+            transform: dragging ? 'scale(1.05)' : 'scale(1)',
+          }}
+        >
           {loaded
-            ? <CheckCircle2 className="w-4 h-4" style={{ color: C.textSilver }} />
-            : <FileSpreadsheet className="w-4 h-4" style={{ color: C.textGhost }} />}
+            ? <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" style={{ color: C.amber }} />
+            : <FileSpreadsheet className="h-5 w-5 sm:h-6 sm:w-6" style={{ color: dragging ? '#9d7bf8' : C.textSub }} />}
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate leading-snug" style={{ color: loaded ? C.textPrimary : C.textSilver }}>
-            {loaded ? fileName : 'Choose an Excel file'}
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold leading-snug" style={{ color: loaded ? C.textPrimary : C.white }}>
+            {dragging ? 'Drop serial workbook here' : loaded ? fileName : 'Upload serial workbook'}
           </p>
-          <p className="text-[11px] mt-0.5" style={{ color: C.textMuted }}>
-            {loaded ? 'Click to replace' : 'XLS or XLSX'}
+          <p className="mt-1 text-[11px] leading-relaxed" style={{ color: C.textMuted }}>
+            {loaded ? 'Workbook loaded · Click or drop to replace' : 'Drag and drop an Excel file, or browse from your device'}
           </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <span
+              className="rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em]"
+              style={{
+                background: loaded ? 'rgba(193,248,92,0.12)' : 'rgba(255,255,255,0.055)',
+                border: `1px solid ${loaded ? 'rgba(193,248,92,0.24)' : C.border}`,
+                color: loaded ? C.amber : C.textSilver,
+              }}
+            >
+              {loaded ? 'Ready' : 'Browse file'}
+            </span>
+            <span className="text-[9px] font-mono uppercase" style={{ color: C.textGhost }}>.xlsx · .xls</span>
+          </div>
         </div>
       </div>
     </div>
@@ -472,7 +507,7 @@ function DropZone({ onFile, loaded, fileName }: DropZoneProps) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-export function SerialListPrinter() {
+export function SerialListPrinter({ embedded = false }: { embedded?: boolean } = {}) {
   const { getCategory, getCBM: getCBMFromMatcode } = useMaterialMappings()
   const [allRows,      setAllRows]      = useState<SerialRow[]>([])
   const [dnMap,        setDnMap]        = useState<Record<string, DNGroup>>({})
@@ -669,27 +704,32 @@ export function SerialListPrinter() {
   const availableDNs = Object.keys(dnMap)
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden" style={{ backgroundColor: C.bg }}>
+    <div className={embedded ? "h-full min-h-0 overflow-hidden" : "h-screen flex flex-col overflow-hidden"} style={{ backgroundColor: C.bg }}>
 
       {/* ── Nav ── */}
-      <nav className="relative flex-shrink-0 h-16 z-[60] flex items-center px-4 sm:px-6 gap-3 sm:gap-4"
-        style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}>
-        <Link href="/" className="p-2 rounded-full transition-colors flex-shrink-0 hover:bg-[#21262D]" style={{ color: C.textSub }} title="Home">
-          <Home className="w-4 h-4" />
-        </Link>
-        <div className="w-px h-4 flex-shrink-0 hidden sm:block" style={{ backgroundColor: C.divider }} />
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <img src="/sf-light.png" alt="SF Express" className="h-5 w-auto" />
-          <div className="w-px h-4 hidden sm:block" style={{ backgroundColor: C.divider }} />
-          <p className="text-xs font-semibold hidden sm:block" style={{ color: C.textSub }}>
-            Serial List Printer
-          </p>
-        </div>
-        <div className="flex-1" />
-      </nav>
+      {!embedded && (
+        <nav className="relative flex-shrink-0 h-16 z-[60] flex items-center px-4 sm:px-6 gap-3 sm:gap-4"
+          style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}>
+          <Link href="/" className="p-2 rounded-full transition-colors flex-shrink-0 hover:bg-[#21262D]" style={{ color: C.textSub }} title="Home">
+            <Home className="w-4 h-4" />
+          </Link>
+          <div className="w-px h-4 flex-shrink-0 hidden sm:block" style={{ backgroundColor: C.divider }} />
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <img src="/sf-light.png" alt="SF Express" className="h-5 w-auto" />
+            <div className="w-px h-4 hidden sm:block" style={{ backgroundColor: C.divider }} />
+            <p className="text-xs font-semibold hidden sm:block" style={{ color: C.textSub }}>
+              Serial List Printer
+            </p>
+          </div>
+          <div className="flex-1" />
+        </nav>
+      )}
 
-      <div className="flex-1 min-h-0 p-4 sm:p-6">
-        <div className="border rounded-2xl overflow-hidden flex flex-col h-full" style={{ background: C.bg, borderColor: C.divider }}>
+      <div className={embedded ? "h-full min-h-0" : "flex-1 min-h-0 p-4 sm:p-6"}>
+        <div className="border rounded-2xl overflow-hidden flex flex-col h-full" style={{
+          background: 'radial-gradient(90% 55% at 0% 0%, rgba(157,123,248,0.16), transparent 70%), radial-gradient(70% 45% at 100% 0%, rgba(96,165,250,0.12), transparent 70%), ' + C.bg,
+          borderColor: C.divider,
+        }}>
           <div
             className="flex-1 min-h-0 overflow-y-auto"
             onScroll={event => {
@@ -707,14 +747,17 @@ export function SerialListPrinter() {
               className={`sticky top-0 z-40 transition-[padding] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 isHeaderCompact ? 'px-4 sm:px-6 py-2' : 'px-5 sm:px-8 py-4'
               }`}
-              style={{ background: C.bg, borderBottom: `1px solid ${C.divider}` }}
+              style={{
+                background: 'transparent',
+                borderBottom: `1px solid ${C.divider}`,
+              }}
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h2 className={`font-bold tracking-tight transition-[font-size,line-height] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                    isHeaderCompact ? 'text-base sm:text-lg leading-tight' : 'text-[clamp(1.6rem,4vw,2.6rem)] leading-[0.93]'
+                    isHeaderCompact ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl'
                   }`} style={{ color: C.amber, fontFamily: 'var(--font-bricolage)' }}>
-                    Print by DN Number
+                    Generate Serial Lists
                   </h2>
                   {processed && (
                     <p className={`text-xs mt-1 transition-opacity duration-150 ${isHeaderCompact ? 'opacity-0' : 'opacity-100'}`} style={{ color: C.textMuted }}>
