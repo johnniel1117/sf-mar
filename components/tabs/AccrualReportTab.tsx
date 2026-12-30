@@ -18,8 +18,8 @@ const supabase = createClient(
 // ── Design tokens (Deep Steel Slate — Balanced GitHub Dark) ─────────────────
 const C = {
   bg:           '#11161D', // Deep cool navy-slate (darker than Dimmed, less flat than #0D1117)
-  tableBg:      'linear-gradient(180deg, #171D26 0%, #1B222C 100%)', // Crisp dark steel gradient
-  tableHeader:  '#131820', // Slightly darker anchor for column titles
+  tableBg:      '#11161D', // Solid Saved Manifest table surface
+  tableHeader:  'rgba(255,255,255,0.04)', // Match Saved Manifest header surface
   surface:      '#171D26',
   surfaceHover: '#222A36', // Clean slate hover lift
   border:       '#2A323F', // Subtle cool-blue hairline border
@@ -707,8 +707,8 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
   const totalDays      = dayGroups.length
   const hasShortfall    = totalDispatch < totalQty
 
-  const gridCols = 'minmax(120px, 1fr) minmax(180px, 1.5fr) minmax(150px, 1.25fr) 76px 86px 100px'
-  const minWidth = '760px'
+  const gridCols = 'minmax(105px, 1fr) minmax(135px, 1.3fr) minmax(120px, 1fr) 64px 72px 72px'
+  const minWidth = '620px'
   const colHeaders = ['Delivery note', 'Item', 'Ship to', 'Ordered', 'Sent', 'CBM']
 
   const canExport = dayGroups.length > 0 && !loading
@@ -847,12 +847,13 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
 
       {/* ══ LIST HEADER ═════════════════════════════════════════════════════════ */}
       {dayGroups.length > 0 && !loading && (
-        <div className="grid grid-cols-[minmax(0,1fr)_48px_48px_58px_20px] sm:grid-cols-[minmax(0,1fr)_80px_64px_64px_72px_20px] px-5 sm:px-8 py-3.5 text-[11px] font-bold uppercase tracking-wider flex-shrink-0"
+        <div className="grid grid-cols-[minmax(0,1fr)_48px_48px_58px_20px] sm:grid-cols-[32px_minmax(0,1fr)_80px_64px_64px_72px_20px] px-5 sm:px-8 py-3.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest flex-shrink-0"
           style={{
             borderBottom: `1px solid ${C.border}`,
             background: C.tableHeader,
             color: C.textMuted,
           }}>
+          <span className="hidden sm:block">No.</span>
           <span><span className="sm:hidden">Date</span><span className="hidden sm:inline">Dispatch Date</span></span>
           <span className="hidden sm:block text-center">Docs</span>
           <span className="text-right"><span className="sm:hidden">Qty</span><span className="hidden sm:inline">Ordered</span></span>
@@ -894,7 +895,7 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
         )}
 
         {/* Day rows */}
-        {!loading && dayGroups.map(day => {
+        {!loading && dayGroups.map((day, dayIndex) => {
           const isOpen      = expandedDay === day.date
           const dayQty      = day.rows.reduce((s, r) => s + r.qty, 0)
           const dayDispatch = day.rows.reduce((s, r) => s + r.dispatchQty, 0)
@@ -903,24 +904,24 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
 
           return (
             <div key={day.date}
-              className="border-b transition-colors duration-150"
+              className={`group border-b transition-colors duration-150 ${isOpen ? 'bg-white/[0.05]' : 'bg-[#11161D] hover:bg-white/[0.04]'}`}
               style={{
                 borderColor: C.divider,
-                background: isOpen ? C.surfaceHover : 'transparent',
               }}>
 
               {/* Summary row */}
               <button
-                className="w-full text-left transition-all duration-150"
-                style={{ background: isOpen ? C.surfaceHover : 'transparent' }}
-                onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background = C.surfaceHover }}
-                onMouseLeave={e => { if (!isOpen) e.currentTarget.style.background = 'transparent' }}
+                className="w-full text-left transition-colors duration-150"
                 onClick={() => setExpandedDay(isOpen ? null : day.date)}
               >
-                <div className="grid grid-cols-[minmax(0,1fr)_48px_48px_58px_20px] sm:grid-cols-[minmax(0,1fr)_80px_64px_64px_72px_20px] px-5 sm:px-6 py-4 items-center">
+                <div className="grid grid-cols-[minmax(0,1fr)_48px_48px_58px_20px] sm:grid-cols-[32px_minmax(0,1fr)_80px_64px_64px_72px_20px] px-5 sm:px-8 py-4 sm:py-5 items-center">
+
+                  <span className="hidden sm:block text-[11px] font-bold tabular-nums" style={{ color: C.textMuted }}>
+                    {String(dayIndex + 1).padStart(2, '0')}
+                  </span>
 
                   <div className="min-w-0">
-                    <p className="text-[14px] sm:text-[15px] font-bold whitespace-nowrap" style={{ color: C.textPrimary }}>{day.label}</p>
+                    <p className="text-[15px] font-bold whitespace-nowrap leading-snug" style={{ color: C.textPrimary }}>{day.label}</p>
                     <div className="flex items-center gap-2 mt-1.5 overflow-hidden whitespace-nowrap">
                       {day.subGroups.map((sg, i) => (
                         <span key={i} className={`text-[10px] sm:text-[11px] font-mono ${i > 0 ? 'hidden sm:inline' : ''}`} style={{ color: C.textMuted }}>
@@ -939,16 +940,16 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
                     </span>
                   </div>
 
-                  <p className="text-right text-[18px] font-bold tabular-nums" style={{ color: C.textPrimary }}>
+                  <p className="text-right text-xl sm:text-2xl font-bold tabular-nums leading-none" style={{ color: C.textPrimary }}>
                     {dayQty.toLocaleString()}
                   </p>
 
-                  <p className="text-right text-[14px] font-bold tabular-nums"
+                  <p className="text-right text-sm sm:text-base font-bold tabular-nums"
                     style={{ color: dayDispatch < dayQty ? C.warning : C.textSilver }}>
                     {dayDispatch.toLocaleString()}
                   </p>
 
-                  <p className="text-right text-[14px] font-bold tabular-nums"
+                  <p className="text-right text-sm sm:text-base font-bold tabular-nums"
                     style={{ color: dayVol > 0 ? C.textSilver : C.textGhost }}>
                     {dayVol > 0 ? dayVol.toFixed(2) : '—'}
                   </p>
@@ -988,41 +989,41 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
                       </div>
 
                       {/* Detail table */}
-                      <div className="overflow-x-auto" style={{ background: C.tableBg, borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}` }}>
+                      <div className="mb-7 sm:mb-8 overflow-x-auto" style={{ background: C.tableBg, border: `1px solid ${C.divider}` }}>
 
                         {/* Table header */}
-                        <div className="grid px-4 py-3 text-[10px] font-bold uppercase tracking-wider"
+                        <div className="grid px-3 py-3 text-[11px] font-bold uppercase tracking-wider"
                           style={{
                             gridTemplateColumns: gridCols,
                             minWidth: minWidth,
                             background: C.tableHeader,
-                            borderBottom: `1px solid ${C.border}`,
-                            color: C.textMuted,
+                            borderBottom: `1px solid ${C.divider}`,
+                            color: C.textSilver,
                           }}>
                           {colHeaders.map((h, index) => (
-                            <span key={h} className={index >= 3 ? 'text-right' : ''} style={{ color: C.textMuted }}>{h}</span>
+                            <span key={h} className={index >= 3 ? 'text-right' : ''} style={{ color: C.textSilver }}>{h}</span>
                           ))}
                         </div>
 
                         {/* Data rows */}
                         {sub.rows.map((r, idx) => (
                           <div key={idx}
-                            className="grid px-4 py-2.5 transition-all duration-100"
+                            className="grid px-3 py-3.5 transition-colors duration-100"
                             style={{
                               gridTemplateColumns: gridCols,
                               minWidth: minWidth,
                               background: idx % 2 === 0 ? C.stripeEven : C.stripeOdd,
-                              borderBottom: idx < sub.rows.length - 1 ? `1px solid ${C.border}` : 'none',
+                              borderBottom: idx < sub.rows.length - 1 ? `1px solid ${C.divider}` : 'none',
                             }}
                             onMouseEnter={e => { e.currentTarget.style.background = C.surfaceHover }}
                             onMouseLeave={e => { e.currentTarget.style.background = idx % 2 === 0 ? C.stripeEven : C.stripeOdd }}
                           >
-                            <span className="text-[12px] font-bold font-mono truncate"
+                            <span className="text-sm font-bold font-mono truncate"
                               title={r.orderNo}
                               style={{ color: C.textSilver }}>{r.orderNo.replace(/^0+/, '')}</span>
 
                             <div className="flex flex-col min-w-0">
-                              <span className="text-xs font-medium truncate"
+                              <span className="text-[13px] font-medium truncate"
                                 title={r.matCode || 'Shipment total'}
                                 style={{ color: r.matCode ? C.textSilver : C.textMuted }}>
                                 {r.matCode || 'Shipment total'}
@@ -1034,17 +1035,17 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
                               )}
                             </div>
 
-                            <span className="text-xs truncate" title={r.shipToName} style={{ color: C.textSilver }}>
+                            <span className="text-sm truncate" title={r.shipToName} style={{ color: C.textSilver }}>
                               {r.shipToName}
                             </span>
 
-                            <span className="text-xs font-bold tabular-nums text-right"
+                            <span className="text-sm font-bold tabular-nums text-right"
                               style={{ color: C.textPrimary }}>{r.qty}</span>
-                            <span className="text-xs font-bold tabular-nums text-right"
+                            <span className="text-sm font-bold tabular-nums text-right"
                               style={{ color: r.dispatchQty < r.qty ? C.warning : C.textSilver }}>
                               {r.dispatchQty}
                             </span>
-                            <span className="text-xs tabular-nums font-medium text-right"
+                            <span className="text-sm tabular-nums font-medium text-right"
                               style={{ color: r.totalVolume > 0 ? C.textSilver : C.textGhost }}>
                               {r.totalVolume > 0 ? r.totalVolume.toFixed(3) : '—'}
                             </span>
@@ -1052,24 +1053,24 @@ export function AccrualReportTab({ manifests, isHeaderCompact }: { manifests: Tr
                         ))}
 
                         {/* Subtotal row */}
-                        <div className="grid px-4 py-3"
+                        <div className="grid px-3 py-3"
                           style={{
                             gridTemplateColumns: gridCols,
                             minWidth: minWidth,
                             background: C.tableHeader,
-                            borderTop: `1px solid ${C.border}`,
+                            borderTop: `1px solid ${C.divider}`,
                           }}>
-                          <span className="text-xs font-bold uppercase tracking-wider"
+                          <span className="text-[11px] font-bold uppercase tracking-wider"
                             style={{ color: C.textMuted }}>Subtotal</span>
                           <span />
                           <span />
-                          <span className="text-xs font-bold tabular-nums text-right"
+                          <span className="text-sm font-bold tabular-nums text-right"
                             style={{ color: C.textPrimary }}>{sub.totalQty.toLocaleString()}</span>
-                          <span className="text-xs font-bold tabular-nums text-right"
+                          <span className="text-sm font-bold tabular-nums text-right"
                             style={{ color: sub.totalDispatch < sub.totalQty ? C.warning : C.textSilver }}>
                             {sub.totalDispatch.toLocaleString()}
                           </span>
-                          <span className="text-xs font-bold tabular-nums text-right"
+                          <span className="text-sm font-bold tabular-nums text-right"
                             style={{ color: sub.totalVol > 0 ? C.textSilver : C.textGhost }}>
                             {sub.totalVol > 0 ? sub.totalVol.toFixed(3) : '—'}
                           </span>
