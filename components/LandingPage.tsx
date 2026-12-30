@@ -483,10 +483,10 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                   {manifests.length > 0 && (
                     <>
                       <div className="w-px h-14 bg-[#21262D]" />
-                      <button onClick={() => { setShowAnalyticsModal(true) }} className="hidden sm:flex flex-col items-start gap-1.5 group">
+                      <button onClick={() => { setShowAnalyticsModal(true) }} className="flex flex-col items-start gap-1 group sm:gap-1.5">
                         <p className="text-[10px] uppercase tracking-widest font-bold text-[#6E7681] group-hover:text-[#C1F85C] transition-colors">Analytics</p>
                         <div className="flex items-center gap-1.5 text-[#C1F85C]">
-                          <TrendingUp className="w-10 h-10" />
+                          <TrendingUp className="w-6 h-6 sm:w-10 sm:h-10" />
                           <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                       </button>
