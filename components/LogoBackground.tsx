@@ -26,10 +26,9 @@ export default function LogoGridBackground() {
         className="
           absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
           z-10 opacity-[0.90] grayscale brightness-0 invert object-contain
-          w-[320px] h-[320px]
-          sm:w-[420px] sm:h-[420px]
-          md:w-[560px] md:h-[560px]
-          lg:w-[720px] lg:h-[720px]
+          w-[min(55dvh,55vw)] h-[min(55dvh,55vw)]
+          sm:w-[min(48dvh,48vw)] sm:h-[min(48dvh,48vw)]
+          lg:w-[min(58dvh,55vw)] lg:h-[min(58dvh,55vw)]
         "
       />
     </div>

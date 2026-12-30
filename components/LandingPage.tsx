@@ -233,7 +233,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
   }, [showAnalyticsModal, showActivityModal, manifestPreviewHtml])
 
   const statLabel = 'text-[10px] uppercase tracking-widest font-bold text-[#6E7681] mb-1.5'
-  const statValue = 'text-[clamp(2rem,5vh,3rem)] text-white tabular-nums leading-none'
+  const statValue = 'text-[clamp(1.75rem,4.6dvh,3rem)] text-white tabular-nums leading-none'
 
   const openManifestPDF = (manifest: TripManifest) => {
     setShowActivityModal(false)
@@ -249,7 +249,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
   }
 
   return (
-    <div className="h-[100dvh] bg-[#0D1117] overflow-hidden relative">
+    <div className="h-[100dvh] min-h-[100dvh] max-h-[100dvh] bg-[#0D1117] overflow-hidden overscroll-none relative">
       <ConfirmationModal
         isOpen={showSignOutModal}
         title="Sign out"
@@ -406,7 +406,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
 
         {/* Header */}
         <header className="flex-shrink-0 border-b border-[#21262D] backdrop-blur">
-          <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-[64px] flex items-center justify-between">
+          <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-[clamp(56px,8dvh,64px)] flex items-center justify-between">
             <div className="flex items-center gap-3">
               <img src="/sf-light.png" alt="SF Express" className="h-5 sm:h-6 w-auto" />
               <div className="w-px h-4 bg-[#30363D]" />
@@ -457,18 +457,18 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
           <div className="max-w-[1320px] mx-auto px-5 sm:px-8 min-h-full flex flex-col">
 
             {/* Hero */}
-            <div className="flex-shrink-0 pt-[clamp(1rem,3.2vh,3.5rem)] pb-[clamp(1rem,2.8vh,2.5rem)] border-b border-[#21262D]">
-              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
+            <div className="flex-shrink-0 pt-[clamp(.75rem,2.6vh,2.75rem)] pb-[clamp(.75rem,2.2vh,2rem)] border-b border-[#21262D]">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-[clamp(.75rem,2vh,1.5rem)]">
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.25em] font-bold text-white mb-3">{today}</p>
-                  <h1 className="text-[clamp(2.2rem,5.5vw,4.2rem)] text-white leading-[0.93] tracking-tight" style={{ fontFamily: 'var(--font-bricolage)' }}>
+                  <h1 className="text-[clamp(1.9rem,5.2vw,4.2rem)] max-sm:text-[clamp(1.75rem,8.5dvh,2.8rem)] text-white leading-[0.93] tracking-tight" style={{ fontFamily: 'var(--font-bricolage)' }}>
                     {greeting},<br />
                     <span className="text-[#C1F85C]">{displayName}.</span>
                   </h1>
                 </div>
 
                 {/* Stats strip */}
-                <div className="flex items-center gap-8 sm:gap-10">
+                <div className="flex items-center gap-[clamp(1.25rem,3vw,2.5rem)]">
                   <div>
                     <p className={statLabel}>{now.toLocaleString('en-US', { month: 'short' })} trips</p>
                     <p className={statValue}>{String(animTrips).padStart(2, '0')}</p>
@@ -502,7 +502,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
               onMouseLeave={() => setHoveredService(null)}
             >
               {/* LEFT: services */}
-              <div className="flex min-h-0 flex-col py-[clamp(.75rem,2.2vh,2.5rem)] lg:pr-12">
+              <div className="flex min-h-0 flex-col py-[clamp(.5rem,1.8vh,2rem)] lg:pr-12">
                 <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-[#6E7681] mb-2">Services</p>
 
                 <div className="divide-y divide-[#21262D]">
@@ -517,7 +517,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                         onFocus={() => setHoveredService(service)}
                         onBlur={() => setHoveredService(null)}
                       >
-                        <div className="flex min-h-[clamp(52px,7.5vh,80px)] items-center gap-5 sm:gap-6 py-[clamp(.5rem,1.2vh,1.25rem)] transition-all duration-200 group-hover:pl-1.5">
+                        <div className="flex min-h-[clamp(48px,7vh,72px)] items-center gap-4 sm:gap-5 py-[clamp(.35rem,1vh,1rem)] transition-all duration-200 group-hover:pl-1.5">
                           <span className="text-[11px] font-bold text-[#484F58] w-5 flex-shrink-0 group-hover:text-[#6E7681] transition-colors tabular-nums">
                             {index}
                           </span>
@@ -540,6 +540,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                 <div className="[@media(max-height:720px)]:hidden">
                   <DailyDispatch
                     manifests={manifests}
+                    role={role}
                     onOpenActivity={() => setShowActivityModal(true)}
                     onOpenManifest={openManifestPDF}
                   />
@@ -628,7 +629,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
             </div>
 
             {/* Footer */}
-<div className="hidden sm:flex flex-shrink-0 -mx-5 sm:-mx-8 border-t border-transparent px-5 sm:px-8 py-[clamp(.9rem,2vh,1.75rem)] items-center justify-between relative
+<div className="hidden sm:flex flex-shrink-0 -mx-5 sm:-mx-8 border-t border-transparent px-5 sm:px-8 py-[clamp(.65rem,2.5dvh,1.25rem)] items-center justify-between relative
   before:content-[''] before:absolute before:top-0 before:left-1/2 before:-translate-x-1/2 before:w-screen before:border-t before:border-[#21262D]">
   <p className="text-[11px] text-[#484F58]">SF Express · Cebu Warehouse</p>
   <p className="text-[11px] text-[#484F58]">{now.getFullYear()}</p>

@@ -3,17 +3,20 @@
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import type { TripManifest } from '@/lib/services/tripManifestService'
 
-export function DailyDispatch({ manifests, onOpenActivity, onOpenManifest }: {
+export function DailyDispatch({ manifests, role, onOpenActivity, onOpenManifest }: {
   manifests: TripManifest[]
+  role?: string
   onOpenActivity?: () => void
   onOpenManifest?: (manifest: TripManifest) => void
 }) {
+  const displayCount = role?.toLowerCase() === 'viewer' ? 3 : 2
+
   const recent = [...manifests]
     .sort((a, b) =>
       new Date(b.manifest_date || b.created_at || '').getTime() -
       new Date(a.manifest_date || a.created_at || '').getTime()
     )
-    .slice(0, 2)
+    .slice(0, displayCount)
 
   return (
     <section className="mt-4 overflow-hidden rounded-xl border border-[#30363D] bg-[#0D1117]/70">
@@ -69,7 +72,7 @@ export function DailyDispatch({ manifests, onOpenActivity, onOpenManifest }: {
             )
           })}
 
-          {manifests.length > 2 && (
+          {manifests.length > displayCount && (
             <button
               type="button"
               onClick={onOpenActivity}
