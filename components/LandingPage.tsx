@@ -172,18 +172,11 @@ function OutboundSidebar({ manifests, onExpand }: { manifests: TripManifest[]; o
         </div>
         <div className={rowClass}>
           <span className={labelClass}>Manifests</span>
-          <p className="text-2xl text-white tabular-nums">{animManifests}</p>
+          <p className="text-2xl text-white tabular-nums">{animManifests.toLocaleString()}</p>
         </div>
       </div>
 
-      {/* Full analytics */}
-      <button
-        onClick={onExpand}
-        className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#6E7681] hover:text-[#C1F85C] transition-colors group"
-      >
-        Full analytics
-        <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-      </button>
+      
     </div>
   )
 }
@@ -319,7 +312,9 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-[#0D1117]" style={{ background: '#FFFFFF', border: '1px solid #30363D' }}>↗</span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-semibold text-[#C9D1D9] group-hover:text-white">
-                          {manifest.manifest_number || manifest.id?.slice(0, 8) || 'Manifest'}
+                          {manifest.manifest_number
+                            ? manifest.manifest_number.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+                            : manifest.id?.slice(0, 8) || 'Manifest'}
                         </p>
                         <p className="mt-1 truncate text-[11px] text-[#6E7681]">
                           {manifest.driver_name || 'No driver'}{manifest.trucker ? ` · ${manifest.trucker}` : ''} · {date}
