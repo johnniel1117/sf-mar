@@ -30,15 +30,16 @@ export function ConfirmationModal({
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-[#0D1117]/80 backdrop-blur-md"
+      className="fixed inset-0 z-[200] flex items-center justify-center p-4 backdrop-blur-md"
+      style={{ background: 'rgba(13,17,23,0.80)' }}
       onClick={onCancel}
     >
       <div
-        className="bg-[#0D1117] border border-[#1a1a1a] rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
+        className="bg-[#0D1117] border border-[#30363D] rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-7 pt-7 pb-6 border-b border-[#1a1a1a]">
+        <div className="px-7 pt-7 pb-6 border-b border-[#21262D]">
           {/* Icon */}
           {/* <div className={`w-9 h-9 rounded-full flex items-center justify-center mb-5 border ${
             isDangerous
@@ -54,12 +55,12 @@ export function ConfirmationModal({
           </p>
 
           {/* Title */}
-          <h2 className="text-xl font-[#0D1117] text-white tracking-tight leading-none mb-3" >
+          <h2 className="text-xl text-[#C9D1D9] tracking-tight leading-none mb-3">
             {title}
           </h2>
 
           {/* Message */}
-          <p className="text-[12px]  text-[#9A9A9A] leading-relaxed">
+          <p className="text-[12px] text-[#B1BAC4] leading-relaxed">
             {message}
           </p>
 
@@ -67,22 +68,22 @@ export function ConfirmationModal({
           {isDangerous && (
             <div className="flex items-center gap-2 px-3 py-2.5 mt-4 border border-[#9d7bf8]/15 rounded-xl bg-[#9d7bf8]/5">
               <div className="w-1 h-5 rounded-full bg-[#9d7bf8]/60 flex-shrink-0" />
-              <p className="text-[11px]  text-[#9d7bf8]/70">This action cannot be undone.</p>
+              <p className="text-[11px] text-[#9d7bf8]/70">This action cannot be undone.</p>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex gap-3 px-7 py-5">
+        <div className="flex gap-3 px-7 py-5 border-t border-[#21262D]">
           <button
             onClick={onCancel}
-            className="flex-1 py-2.5 border border-[#1a1a1a] text-[#9A9A9A]  text-[10px]  font-bold uppercase tracking-widest hover:border-[#3E3E3E] hover:text-white transition-all"
+            className="flex-1 px-4 py-2.5 border border-[#30363D] text-[#B1BAC4] text-[10px] font-bold uppercase tracking-widest hover:border-[#8B949E] hover:text-[#C9D1D9] transition-all"
           >
             {cancelText}
           </button>
           <button
             onClick={onConfirm}
-            className="flex-1 py-2.5  bg-[#C1F85C]  text-[10px] font-[#0D1117] uppercase tracking-widest hover:bg-[#9cc254] transition-all shadow-lg "
+            className="flex-1 px-4 py-2.5 bg-[#C1F85C] text-[#0D1117] text-[10px] font-bold uppercase tracking-widest hover:opacity-80 transition-all"
           >
             {confirmText}
           </button>
