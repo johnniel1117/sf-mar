@@ -107,6 +107,11 @@ function parseDNList(raw: string): string[] {
     .filter(Boolean)
 }
 
+function normalizeLookupDN(value: string): string {
+  const trimmed = value.trim()
+  return /^\d+$/.test(trimmed) ? trimmed.replace(/^0+(?=\d)/, '') : trimmed
+}
+
 // ── Excel parser ──────────────────────────────────────────────────────────────
 
 function parseSerialExcel(wb: XLSX.WorkBook): SerialRow[] {
@@ -282,9 +287,22 @@ async function fetchSavedDNs(dnNumbers: string[]): Promise<{ matched: DNGroup[];
     console.log(`Retrieved data for ${dnNumbers.length} DNs:`, Array.isArray(data) ? `${data.length} records` : '1 record')
     const rowsArr: any[] = Array.isArray(data) ? data : [data]
     const groups = rowsArr.map(apiRowToDNGroup).filter(g => g.rows.length > 0)
-    const foundDNs = new Set(groups.map(g => g.dnNo))
-    const unmatched = dnNumbers.filter(dn => !foundDNs.has(dn))
-    return { matched: groups, unmatched }
+    const matched: DNGroup[] = []
+    const unmatched: string[] = []
+    const matchedRecords = new Set<string>()
+
+    for (const dn of dnNumbers) {
+      const group = groups.find(g => g.dnNo === dn)
+        ?? groups.find(g => normalizeLookupDN(g.dnNo) === normalizeLookupDN(dn))
+      if (!group) {
+        unmatched.push(dn)
+      } else if (!matchedRecords.has(group.dnNo)) {
+        matched.push(group)
+        matchedRecords.add(group.dnNo)
+      }
+    }
+
+    return { matched, unmatched }
   } catch (err) {
     console.error(`Error fetching multiple DNs:`, err)
     return { matched: [], unmatched: dnNumbers }

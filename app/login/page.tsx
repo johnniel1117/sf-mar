@@ -103,16 +103,21 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: C.bg }}>
+    <div className="min-h-screen relative overflow-hidden flex items-center justify-center bg-[#0D1117]">
 
       {/* Background */}
       {!showWelcome && (
         <>
-          <div className="absolute inset-0 opacity-30 pointer-events-none">
+          <div className="fixed inset-0 opacity-30 pointer-events-none">
             <LogoGridBackground />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-br pointer-events-none" 
-               style={{ background: `linear-gradient(to bottom right, ${C.bg}10, ${C.bg}f2, ${C.bg})` }} />
+          <div className="fixed inset-0 bg-gradient-to-br from-[#0D1117]/5 via-[#0D1117]/95 to-[#0D1117] pointer-events-none" />
+          <div
+            className="fixed inset-0 pointer-events-none"
+            style={{
+              background: 'radial-gradient(75% 48% at 0% 0%, rgba(157,123,248,0.12), transparent 72%), radial-gradient(60% 42% at 100% 8%, rgba(96,165,250,0.075), transparent 72%), radial-gradient(72% 45% at 72% 100%, rgba(157,123,248,0.065), transparent 74%)',
+            }}
+          />
         </>
       )}
 

@@ -49,6 +49,14 @@ interface UploadPayload {
   serialData: SerialData[]
 }
 
+function documentNumberVariants(value: string): string[] {
+  const trimmed = value.trim()
+  if (!/^\d+$/.test(trimmed)) return [trimmed]
+
+  const withoutLeadingZeros = trimmed.replace(/^0+(?=\d)/, '')
+  return [...new Set([trimmed, withoutLeadingZeros, `00${withoutLeadingZeros}`])]
+}
+
 function isBracketSerial(serial: SerialData): boolean {
   return Object.values(serial).some(value => {
     const compact = String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -220,10 +228,12 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    const lookupNumbers = [...new Set(documentNumbers.flatMap(documentNumberVariants))]
+
     const { data, error } = await supabase
       .from('excel_uploads')
       .select('*')
-      .in('document_number', documentNumbers)
+      .in('document_number', lookupNumbers)
 
     if (error) {
       console.error('Supabase select error:', error)
@@ -236,6 +246,9 @@ export async function GET(request: NextRequest) {
         { status: 404 }
       )
     }
+
+    // Prefer the exact entered form if both padded and unpadded records exist.
+    data.sort((a, b) => lookupNumbers.indexOf(a.document_number) - lookupNumbers.indexOf(b.document_number))
 
     // Single lookup returns a single object; bulk lookup returns an array
     if (!bulkParam) {
