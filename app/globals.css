@@ -4,6 +4,17 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Accrual report table palette */
+  --table-bg: linear-gradient(180deg, #21262D 0%, #252A31 100%);
+  --table-header-bg: #1B1F24;
+  --table-row-hover: #2C333C;
+  --table-border: #30363D;
+  --text-primary: #E6EDF3;
+  --text-secondary: #8B949E;
+  --text-muted: #6E7681;
+  --accent-lime: #B8F255;
+  --accent-cyan: #38BDF8;
+
   /* Updated to modern minimal color palette with subtle blue accent */
   --background: oklch(0.99 0.002 240);
   --foreground: oklch(0.12 0.01 240);

@@ -13,34 +13,33 @@ import * as XLSX from 'xlsx-js-style'
 
 // design tokens (match CreateManifestTab)
 const C = {
-  bg:           '#0D1117',
-  surface:      'rgba(255,255,255,0.035)',
-  surfaceHover: '#21262D',
-  border:       'rgba(255,255,255,0.12)',
-  borderHover:  '#8B949E',
-  divider:      'rgba(255,255,255,0.07)',
-  stripeEven:   'rgba(255,255,255,0.035)',
-stripeOdd:    'transparent',
+  bg:           '#11161D',
+  surface:      '#171D26',
+  surfaceHover: '#222A36',
+  border:       '#2A323F',
+  borderHover:  '#5E6C7D',
+  divider:      'rgba(205, 217, 229, 0.07)',
+  stripeEven:   'rgba(176, 186, 197, 0.03)',
+  stripeOdd:    'transparent',
 
   accent:       '#FFFFFF',
-  accentHover:  '#FFFFFF',
-  accentGlow:   'rgba(255,255,255,0.25)',
-  accentBg:     'rgba(255,255,255,0.08)',
-  accentBorder: 'rgba(255,255,255,0.30)',
+  accentHover:  '#DCE3EA',
+  accentGlow:   'rgba(220, 227, 234, 0.18)',
+  accentBg:     'rgba(220, 227, 234, 0.08)',
+  accentBorder: 'rgba(220, 227, 234, 0.25)',
 
   amber:        '#C1F85C',
 
-  textPrimary:  '#C9D1D9',
-  textSilver:   '#B1BAC4',
-  textSub:      '#8B949E',
-  textMuted:    '#6E7681',
-  textGhost:    '#484F58',
+  textPrimary:  '#DCE3EA',
+  textSilver:   '#B0BAC5',
+  textSub:      '#8B96A3',
+  textMuted:    '#6E7A88',
+  textGhost:    '#495360',
 
-  inputBg:      '#0D1117',
-  inputBorder:  '#30363D',
-  inputText:    '#C9D1D9',
+  inputBg:      '#11161D',
+  inputBorder:  '#2A323F',
+  inputText:    '#DCE3EA',
   inputFocus:   '#FFFFFF',
-
 }
 const PANEL_BG =
   'radial-gradient(90% 55% at 0% 0%, rgba(157,123,248,0.16), transparent 70%), radial-gradient(70% 45% at 100% 0%, rgba(96,165,250,0.12), transparent 70%), #0D1117'

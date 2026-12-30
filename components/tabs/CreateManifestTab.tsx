@@ -14,42 +14,42 @@ import { RouteLoadingOverlay } from '@/components/RouteLoadingOverlay'
 // between sections. Every hardcoded color/animation value below traces back
 // to one of these.
 const C = {
-  bg:           '#0D1117',
-  surface:      'rgba(255,255,255,0.035)',
-  surfaceHover: '#21262D',
-  border:       'rgba(255,255,255,0.12)',
-  borderHover:  '#8B949E',
-  divider:      'rgba(255,255,255,0.07)',
+  bg:           '#11161D',
+  surface:      '#171D26',
+  surfaceHover: '#222A36',
+  border:       '#2A323F',
+  borderHover:  '#5E6C7D',
+  divider:      'rgba(205, 217, 229, 0.07)',
 
   accent:       '#FFFFFF',
-  accentHover:  '#E5E7EB',
-  accentBg:     'rgba(255,255,255,0.08)',
-  accentBorder: 'rgba(255,255,255,0.20)',
-  accentGlow:   'rgba(255,255,255,0.25)',
+  accentHover:  '#DCE3EA',
+  accentBg:     'rgba(220, 227, 234, 0.08)',
+  accentBorder: 'rgba(220, 227, 234, 0.20)',
+  accentGlow:   'rgba(220, 227, 234, 0.18)',
 
   amber:        '#C1F85C',
-  amberBg:      'rgba(193,248,92,0.08)',
-  amberBorder:  'rgba(193,248,92,0.20)',
+  amberBg:      'rgba(193, 248, 92, 0.08)',
+  amberBorder:  'rgba(193, 248, 92, 0.20)',
 
   success:      '#3FB950',
   successText:  '#7EE787',
-  successBg:    'rgba(63,185,80,0.06)',
-  successBorder:'rgba(63,185,80,0.20)',
+  successBg:    'rgba(63, 185, 80, 0.06)',
+  successBorder:'rgba(63, 185, 80, 0.20)',
 
-  edit:         '#58A6FF',
-  editGlow:     'rgba(88,166,255,0.25)',
+  edit:         '#539BF5',
+  editGlow:     'rgba(83, 155, 245, 0.25)',
 
-  textPrimary:  '#C9D1D9',
-  textSilver:   '#B1BAC4',
-  textSub:      '#8B949E',
-  textMuted:    '#6E7681',
-  textGhost:    '#484F58',
+  textPrimary:  '#DCE3EA',
+  textSilver:   '#B0BAC5',
+  textSub:      '#8B96A3',
+  textMuted:    '#6E7A88',
+  textGhost:    '#495360',
 
-  inputBg:      '#0D1117',
-  inputBorder:  '#30363D',
-  inputText:    '#C9D1D9',
+  inputBg:      '#11161D',
+  inputBorder:  '#2A323F',
+  inputText:    '#DCE3EA',
   inputFocus:   '#FFFFFF',
-  mar:   '#9D7BF8',
+  mar:          '#9D7BF8',
 } as const
 
 const PANEL_BG =

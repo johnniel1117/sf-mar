@@ -11,35 +11,34 @@ import Link from 'next/link'
 import JsBarcode from 'jsbarcode'
 import { useMaterialMappings } from '@/hooks/useMaterialMappings'
 
-// ── Design tokens ──────────────────────────────────────────────────────────
+
 const C = {
-  bg:           '#0D1117',
-  surface:      '#161B22',
-  surfaceHover: '#21262D',
-  border:       '#30363D',
-  borderHover:  '#8B949E',
-  divider:      '#21262D',
+  bg:           '#11161D',
+  surface:      '#171D26',
+  surfaceHover: '#222A36',
+  border:       '#2A323F',
+  borderHover:  '#5E6C7D',
+  divider:      '#222A36',
 
   amber:        '#C1F85C',
-  warning:      '#F5A623',
+  warning:      '#D29922',
   danger:       '#F85149',
   white:        '#FFFFFF',
 
-  textPrimary:  '#C9D1D9',
-  textSilver:   '#B1BAC4',
-  textSub:      '#8B949E',
-  textMuted:    '#6E7681',
-  textGhost:    '#484F58',
+  textPrimary:  '#DCE3EA',
+  textSilver:   '#B0BAC5',
+  textSub:      '#8B96A3',
+  textMuted:    '#6E7A88',
+  textGhost:    '#495360',
 
-  inputBg:      '#0D1117',
-  inputBorder:  '#30363D',
-  inputText:    '#C9D1D9',
-  inputFocus:   '#1F6FEB',
+  inputBg:      '#11161D',
+  inputBorder:  '#2A323F',
+  inputText:    '#DCE3EA',
+  inputFocus:   '#ffff',
 
-  stripeEven:   '#161B22',
-  stripeOdd:    '#0D1117',
+  stripeEven:   '#171D26',
+  stripeOdd:    '#11161D',
 }
-
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface SerialRow {
