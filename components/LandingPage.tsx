@@ -233,7 +233,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
   }, [showAnalyticsModal, showActivityModal, manifestPreviewHtml])
 
   const statLabel = 'text-[10px] uppercase tracking-widest font-bold text-[#6E7681] mb-1.5'
-  const statValue = 'text-[clamp(1.75rem,4.6dvh,3rem)] text-white tabular-nums leading-none'
+  const statValue = 'text-[clamp(1.75rem,4.2dvh,2.75rem)] max-sm:text-[1.75rem] text-white tabular-nums leading-none'
 
   const openManifestPDF = (manifest: TripManifest) => {
     setShowActivityModal(false)
@@ -249,7 +249,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
   }
 
   return (
-    <div className="h-[100dvh] min-h-[100dvh] max-h-[100dvh] bg-[#0D1117] overflow-hidden overscroll-none relative">
+    <div className="h-[100dvh] min-h-[100dvh] max-h-[100dvh] w-full bg-[#0D1117] overflow-hidden overscroll-none relative">
       <ConfirmationModal
         isOpen={showSignOutModal}
         title="Sign out"
@@ -406,14 +406,14 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
 
         {/* Header */}
         <header className="flex-shrink-0 border-b border-[#21262D] backdrop-blur">
-          <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-[clamp(56px,8dvh,64px)] flex items-center justify-between">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-8 h-[56px] sm:h-[clamp(56px,8dvh,64px)] flex items-center justify-between">
             <div className="flex items-center gap-3">
               <img src="/sf-light.png" alt="SF Express" className="h-5 sm:h-6 w-auto" />
               <div className="w-px h-4 bg-[#30363D]" />
               <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#6E7681]">Dashboard</span>
             </div>
 
-            <div className="flex items-center gap-4 sm:gap-5">
+            <div className="flex items-center gap-4 sm:gap-[clamp(1.25rem,3vw,2.5rem)]">
               {role?.toLowerCase() === 'viewer' && viewerId && (
                 <TripManifestNotifications
                   manifests={manifests}
@@ -454,21 +454,21 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
 
         {/* Scrollable body */}
         <div className="flex-1 min-h-0 overflow-hidden">
-          <div className="max-w-[1320px] mx-auto px-5 sm:px-8 min-h-full flex flex-col">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-8 min-h-full flex flex-col">
 
             {/* Hero */}
-            <div className="flex-shrink-0 pt-[clamp(.75rem,2.6vh,2.75rem)] pb-[clamp(.75rem,2.2vh,2rem)] border-b border-[#21262D]">
-              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-[clamp(.75rem,2vh,1.5rem)]">
+            <div className="flex-shrink-0 pt-3 sm:pt-[clamp(.75rem,2.6vh,2.75rem)] pb-3 sm:pb-[clamp(.75rem,2.2vh,2rem)] border-b border-[#21262D]">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-[clamp(.75rem,2vh,1.5rem)]">
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.25em] font-bold text-white mb-3">{today}</p>
-                  <h1 className="text-[clamp(1.9rem,5.2vw,4.2rem)] max-sm:text-[clamp(1.75rem,8.5dvh,2.8rem)] text-white leading-[0.93] tracking-tight" style={{ fontFamily: 'var(--font-bricolage)' }}>
+                  <h1 className="text-[clamp(1.85rem,7.5vw,2.25rem)] sm:text-[clamp(2.2rem,5.2vw,4.2rem)] text-white leading-[0.93] tracking-tight" style={{ fontFamily: 'var(--font-bricolage)' }}>
                     {greeting},<br />
                     <span className="text-[#C1F85C]">{displayName}.</span>
                   </h1>
                 </div>
 
                 {/* Stats strip */}
-                <div className="flex items-center gap-[clamp(1.25rem,3vw,2.5rem)]">
+                <div className="flex items-center gap-4 sm:gap-[clamp(1.25rem,3vw,2.5rem)]">
                   <div>
                     <p className={statLabel}>{now.toLocaleString('en-US', { month: 'short' })} trips</p>
                     <p className={statValue}>{String(animTrips).padStart(2, '0')}</p>
@@ -483,7 +483,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                   {manifests.length > 0 && (
                     <>
                       <div className="w-px h-14 bg-[#21262D]" />
-                      <button onClick={() => { setShowAnalyticsModal(true) }} className="flex flex-col items-start gap-1.5 group">
+                      <button onClick={() => { setShowAnalyticsModal(true) }} className="hidden sm:flex flex-col items-start gap-1.5 group">
                         <p className="text-[10px] uppercase tracking-widest font-bold text-[#6E7681] group-hover:text-[#C1F85C] transition-colors">Analytics</p>
                         <div className="flex items-center gap-1.5 text-[#C1F85C]">
                           <TrendingUp className="w-10 h-10" />
@@ -517,7 +517,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                         onFocus={() => setHoveredService(service)}
                         onBlur={() => setHoveredService(null)}
                       >
-                        <div className="flex min-h-[clamp(48px,7vh,72px)] items-center gap-4 sm:gap-5 py-[clamp(.35rem,1vh,1rem)] transition-all duration-200 group-hover:pl-1.5">
+                        <div className="flex min-h-[48px] sm:min-h-[clamp(48px,7vh,72px)] items-center gap-3 sm:gap-5 py-2 sm:py-[clamp(.35rem,1vh,1rem)] transition-all duration-200 group-hover:pl-1.5">
                           <span className="text-[11px] font-bold text-[#484F58] w-5 flex-shrink-0 group-hover:text-[#6E7681] transition-colors tabular-nums">
                             {index}
                           </span>
@@ -528,7 +528,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-[14px] font-semibold text-[#C9D1D9] group-hover:text-white transition-colors leading-snug">{label}</p>
-                            <p className={`text-[12px] text-[#6E7681] mt-0.5 ${hoveredService?.href === href ? 'lg:invisible' : ''}`}>{desc}</p>
+                            <p className={`hidden sm:block text-[12px] text-[#6E7681] mt-0.5 ${hoveredService?.href === href ? 'lg:invisible' : ''}`}>{desc}</p>
                           </div>
                           <ArrowUpRight className="w-3.5 h-3.5 text-[#484F58] group-hover:text-[#9d7bf8] flex-shrink-0 transition-all opacity-0 group-hover:opacity-100" />
                         </div>
@@ -568,7 +568,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                 </div>
 
                 {hoveredService && (
-                  <div className="absolute inset-0 z-10 rounded-2xl border border-white/10 bg-[#161B22]/35 px-5 py-6 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.35)] animate-in fade-in slide-in-from-left-2 duration-200">
+                  <div className="hidden lg:block absolute inset-0 z-10 rounded-2xl border border-white/10 bg-[#161B22]/35 px-5 py-6 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.35)] animate-in fade-in slide-in-from-left-2 duration-200">
                     <div aria-live="polite">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="w-9 h-9 flex items-center justify-center rounded-lg border border-white/30 bg-white/10">
