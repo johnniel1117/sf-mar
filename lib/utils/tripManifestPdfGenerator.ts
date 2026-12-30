@@ -918,6 +918,16 @@ export class TripManifestPDFGenerator {
   //   const win = window.open('', '', 'width=1200,height=800')
   //   TripManifestPDFGenerator.generateDetailedPDF(manifest, win)
 
+  static async buildDetailedPreview(manifestData: TripManifest): Promise<string> {
+    const dns = (manifestData.items ?? [])
+      .map(i => i.document_number ?? '')
+      .filter(Boolean)
+
+    const serialsMap = await fetchSerialData(dns)
+    const rows = buildDetailedRows(manifestData, serialsMap)
+    return buildDetailedHtml(manifestData, rows)
+  }
+
   static async generateDetailedPDF(
     manifestData: TripManifest,
     printWindow: Window,

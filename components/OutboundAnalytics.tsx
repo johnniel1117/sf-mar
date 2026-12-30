@@ -562,79 +562,6 @@ function TopTruckers({ manifests }: { manifests: TripManifest[] }) {
   )
 }
 
-// ── Recent activity (transaction-list style) ────────────────────────────────
-
-function RecentActivity({ manifests }: { manifests: TripManifest[] }) {
-  const [showAll, setShowAll] = useState(false)
-  const recent = useMemo(() =>
-    [...manifests]
-      .sort((a, b) =>
-        new Date(b.manifest_date || b.created_at || '').getTime() -
-        new Date(a.manifest_date || a.created_at || '').getTime()
-      )
-      ,
-    [manifests]
-  )
-  const visible = recent.slice(0, showAll ? 25 : 5)
-  if (!recent.length) return <EmptyState label="No activity yet" />
-
-  return (
-    <div className="rounded-3xl overflow-hidden" style={{ border: `1px solid ${C.divider}`, background: C.surface }}>
-      {visible.map((m, idx) => {
-        const qty  = manifestQty(m)
-        const date = m.manifest_date
-          ? new Date(m.manifest_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-          : '—'
-        const isRecent = idx === 0
-
-        return (
-          <div
-            key={m.id}
-            {...clickable(tripView(m))}
-            className="group flex items-center justify-between gap-4 py-4 px-5 transition-colors duration-150 hover:bg-white/[0.03]"
-            style={{ borderBottom: idx < visible.length - 1 ? `1px solid ${C.divider}` : 'none' }}
-          >
-            <div className="flex items-center gap-4 min-w-0">
-              <div
-                className="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center text-[15px] font-bold"
-                style={{ background: C.limeSoft, color: C.lime }}
-              >
-                ↗
-              </div>
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold truncate font-mono group-hover:text-white transition-colors" style={{ color: C.textSilver }}>
-                  {m.manifest_number || m.id?.slice(0, 8) || '—'}
-                </p>
-                <p className="text-[11px] mt-1 truncate" style={{ color: C.textMuted }}>
-                  {m.driver_name || 'No driver'}
-                  {m.trucker && ` · ${m.trucker}`}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4 flex-shrink-0">
-              {isRecent && (
-                <span className="hidden sm:inline text-[10px] uppercase tracking-widest font-bold px-2.5 py-1 rounded-full" style={{ color: C.lime, background: C.limeSoft }}>
-                  Latest
-                </span>
-              )}
-              <div className="text-right">
-                <p className="text-[18px] font-bold tabular-nums leading-none font-mono text-white">{qty.toLocaleString()}</p>
-                <p className="text-[10px] uppercase tracking-widest font-bold mt-1.5" style={{ color: C.textGhost }}>{fmtNum(manifestCbm(m))} cbm · {date}</p>
-              </div>
-            </div>
-          </div>
-        )
-      })}
-      {recent.length > 5 && (
-        <div className="p-3" style={{ borderTop: `1px solid ${C.divider}` }}>
-          <ShowMore expanded={showAll} onToggle={() => setShowAll(v => !v)} extra={Math.min(recent.length, 25) - 5} />
-        </div>
-      )}
-    </div>
-  )
-}
-
 // ── Shared primitives ─────────────────────────────────────────────────────────
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -824,7 +751,7 @@ function Drill({ manifests }: { manifests: TripManifest[] }) {
   )
 }
 
-type Tab = 'overview' | 'destinations' | 'truckers' | 'activity'
+type Tab = 'overview' | 'destinations' | 'truckers'
 
 interface OutboundAnalyticsPanelProps {
   manifests: TripManifest[]
@@ -833,6 +760,8 @@ interface OutboundAnalyticsPanelProps {
 export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProps) {
   const [activeMetric, setActiveMetric] = useState<Metric>('totalQty')
   const [activeTab,    setActiveTab]    = useState<Tab>('overview')
+
+  useEffect(() => setActiveTab('overview'), [])
 
   const monthlyData    = useMemo(() => buildMonthlyData(manifests, 6), [manifests])
   const monthlyBreakdown = useMemo(() => buildMonthlyData(manifests, 6), [manifests])
@@ -856,7 +785,6 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
     { key: 'overview',     label: 'Overview'     },
     { key: 'destinations', label: 'Destinations' },
     { key: 'truckers',     label: 'Truckers'     },
-    { key: 'activity',     label: 'Activity'     },
   ]
 
   return (
@@ -1003,15 +931,6 @@ export function OutboundAnalyticsPanel({ manifests }: OutboundAnalyticsPanelProp
         )}
 
         {activeTab === 'truckers' && <TopTruckers manifests={manifests} />}
-
-        {activeTab === 'activity' && (
-          <div>
-            <SectionLabel>Recent manifests</SectionLabel>
-            <div className="mt-4">
-              <RecentActivity manifests={manifests} />
-            </div>
-          </div>
-        )}
         </div>
       </div>
     </div>
