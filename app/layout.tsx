@@ -28,7 +28,14 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={bricolage.variable}>
+    <html lang="en" className={bricolage.variable} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('sf-theme');var n=t==='light'||t==='dark'?t:'dark';document.documentElement.dataset.theme=n;document.documentElement.classList.toggle('dark',n==='dark');document.documentElement.classList.toggle('light',n==='light');document.documentElement.style.colorScheme=n;}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="font-sans antialiased">
         <ThemeProvider>
           {children}

@@ -140,3 +140,155 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Global light-theme remapping for legacy dark UI surfaces.
+   Components gradually migrate to semantic theme tokens; these rules keep
+   every existing page coherent while preserving accent and button colors. */
+html[data-theme='light'],
+html.light {
+  --background: oklch(0.985 0.004 240);
+  --foreground: oklch(0.18 0.02 240);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.02 240);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.02 240);
+  --border: oklch(0.88 0.012 240);
+  --input: oklch(0.92 0.008 240);
+}
+
+html[data-theme='light'] body,
+html.light body {
+  background: #f8fafc;
+  color: #172033;
+}
+
+html[data-theme='light'] [class*="bg-[#0D1117]"],
+html.light [class*="bg-[#0D1117]"],
+html[data-theme='light'] [class*="bg-[#11161D]"],
+html.light [class*="bg-[#11161D]"],
+html[data-theme='light'] [class*="bg-[#0a0a0a]"],
+html.light [class*="bg-[#0a0a0a]"],
+html[data-theme='light'] [class*="bg-black"],
+html.light [class*="bg-black"] {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme='light'] [class*="bg-[#161B22]"],
+html.light [class*="bg-[#161B22]"],
+html[data-theme='light'] [class*="bg-[#1E1E1E]"],
+html.light [class*="bg-[#1E1E1E]"],
+html[data-theme='light'] [class*="bg-[#282828]"],
+html.light [class*="bg-[#282828]"],
+html[data-theme='light'] [class*="bg-[#1C2128]"],
+html.light [class*="bg-[#1C2128]"],
+html[data-theme='light'] [class*="bg-[#21262D]"],
+html.light [class*="bg-[#21262D]"],
+html[data-theme='light'] [class*="bg-slate-950"],
+html.light [class*="bg-slate-950"] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme='light'] [class*="border-[#21262D]"],
+html.light [class*="border-[#21262D]"],
+html[data-theme='light'] [class*="border-[#30363D]"],
+html.light [class*="border-[#30363D]"],
+html[data-theme='light'] [class*="divide-[#21262D]"],
+html.light [class*="divide-[#21262D]"],
+html[data-theme='light'] [class*="border-white/"],
+html.light [class*="border-white/"] {
+  border-color: #d8dee8 !important;
+}
+
+html[data-theme='light'] [class*="text-white"],
+html.light [class*="text-white"] {
+  color: #172033 !important;
+}
+
+html[data-theme='light'] [class*="text-[#C9D1D9]"],
+html.light [class*="text-[#C9D1D9]"],
+html[data-theme='light'] [class*="text-[#B1BAC4]"],
+html.light [class*="text-[#B1BAC4]"],
+html[data-theme='light'] [class*="text-[#D0D0D0]"],
+html.light [class*="text-[#D0D0D0]"],
+html[data-theme='light'] [class*="text-[#8B949E]"],
+html.light [class*="text-[#8B949E]"] {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] [class*="text-[#6E7681]"],
+html.light [class*="text-[#6E7681]"],
+html[data-theme='light'] [class*="text-[#484F58]"],
+html.light [class*="text-[#484F58]"],
+html[data-theme='light'] [class*="text-[#9A9A9A]"],
+html.light [class*="text-[#9A9A9A]"],
+html[data-theme='light'] [class*="text-slate-400"],
+html.light [class*="text-slate-400"] {
+  color: #64748b !important;
+}
+
+/* Preserve white text wherever a saturated accent supplies the background. */
+html[data-theme='light'] [class*="text-white"][class*="bg-red"],
+html.light [class*="text-white"][class*="bg-red"],
+html[data-theme='light'] [class*="text-white"][class*="bg-orange"],
+html.light [class*="text-white"][class*="bg-orange"],
+html[data-theme='light'] [class*="text-white"][class*="bg-blue"],
+html.light [class*="text-white"][class*="bg-blue"],
+html[data-theme='light'] [class*="text-white"][class*="bg-green"],
+html.light [class*="text-white"][class*="bg-green"],
+html[data-theme='light'] [class*="text-white"][class*="bg-emerald"],
+html.light [class*="text-white"][class*="bg-emerald"],
+html[data-theme='light'] [class*="text-white"][class*="bg-violet"],
+html.light [class*="text-white"][class*="bg-violet"],
+html[data-theme='light'] [class*="text-white"][class*="bg-purple"],
+html.light [class*="text-white"][class*="bg-purple"] {
+  color: #ffffff !important;
+}
+
+html[data-theme='light'] [class*="placeholder-[#"],
+html.light [class*="placeholder-[#"] {
+  color: #94a3b8 !important;
+}
+
+html[data-theme='light'] [class*="hover:bg-[#21262D]"],
+html.light [class*="hover:bg-[#21262D]"],
+html[data-theme='light'] [class*="hover:bg-white/"],
+html.light [class*="hover:bg-white/"] {
+  background-color: #eef2f7 !important;
+}
+
+html[data-theme='light'] .login-form input,
+html.light .login-form input {
+  background: #ffffff !important;
+  border-color: #d8dee8 !important;
+  color: #172033 !important;
+}
+
+html[data-theme='light'] .login-form h1,
+html.light .login-form h1 {
+  color: #172033 !important;
+}
+
+html[data-theme='light'] .login-form label,
+html.light .login-form label {
+  color: #64748b !important;
+}
+
+html[data-theme='light'] [style*="#0D1117"],
+html.light [style*="#0D1117"] {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme='light'] [style*="#161B22"],
+html.light [style*="#161B22"] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme='light'] [style*="#21262D"],
+html.light [style*="#21262D"] {
+  border-color: #d8dee8 !important;
+}
+
+html[data-theme='light'] img[src="/sf-light.png"],
+html.light img[src="/sf-light.png"] {
+  filter: brightness(0) saturate(100%);
+}

@@ -15,6 +15,7 @@ import { OutboundAnalyticsPanel } from '@/components/OutboundAnalytics'
 import type { TripManifest } from '@/lib/services/tripManifestService'
 import { TripManifestNotifications } from '@/components/TripManifestNotifications'
 import { TripManifestPDFGenerator } from '@/lib/utils/tripManifestPdfGenerator'
+import { YearInReview } from '@/components/YearInReview'
 
 // ── Hooks ─────────────────────────────────────────────────────────────────────
 
@@ -82,6 +83,9 @@ const SERVICES = [
 const sumQty = (list: TripManifest[]) =>
   list.reduce((s, m) => s + (m.items || []).reduce((si, it) => si + (it.total_quantity || 0), 0), 0)
 
+const SECONDARY_BUTTON =
+  'flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#30363D] bg-[#161B22] px-4 py-2.5 text-sm font-medium text-[#C9D1D9] transition-colors hover:border-[#9CA3AF] hover:bg-[#21262D] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C1F85C]'
+
 // ── Sidebar analytics ─────────────────────────────────────────────────────────
 
 function OutboundSidebar({ manifests, onExpand }: { manifests: TripManifest[]; onExpand: () => void }) {
@@ -100,7 +104,10 @@ function OutboundSidebar({ manifests, onExpand }: { manifests: TripManifest[]; o
   const maxQty   = Math.max(...monthlyData.map(d => d.qty), 1)
   const current  = monthlyData[monthlyData.length - 1]
   const prev     = monthlyData[monthlyData.length - 2]
-  const delta    = prev.qty === 0 ? null : Math.round(((current.qty - prev.qty) / prev.qty) * 100)
+  // No delta until the current month has data
+  const delta    = prev.qty === 0 || current.qty === 0
+    ? null
+    : Math.round(((current.qty - prev.qty) / prev.qty) * 100)
   const positive = delta !== null && delta >= 0
 
   const animCurrentQty   = useCountUp(current.qty,       1000, 0)
@@ -109,36 +116,30 @@ function OutboundSidebar({ manifests, onExpand }: { manifests: TripManifest[]; o
   const animManifests    = useCountUp(manifests.length,  800,  300)
 
   const rowClass = 'flex items-baseline justify-between py-4 first:pt-0 last:pb-0'
-  const labelClass = 'text-[10px] uppercase tracking-widest font-bold text-[#6E7681]'
+  const labelClass = 'text-[11px] uppercase tracking-widest font-bold text-[#9CA3AF]'
 
   return (
     <div className="space-y-7">
       {/* Sparkline */}
       <div>
-        <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#6E7681] mb-3">Qty · last 6 months</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-[#9CA3AF] mb-3">Qty · last 6 months</p>
         <div className="flex items-end gap-1.5" style={{ height: 80 }}>
           {monthlyData.map((d, i) => {
             const isCurrent = i === monthlyData.length - 1
-            const isPrev    = i === monthlyData.length - 2
             return (
               <div key={d.label} className="flex-1 flex flex-col items-center gap-1.5">
                 <div
-                    className="w-full rounded-sm transition-all duration-500"
-                    title={`${d.label}: ${d.qty.toLocaleString()}`}
-                    style={{
-                      height: Math.max(Math.round((d.qty / maxQty) * 60), 8),
-                      flexShrink: 0,
-                      background: isCurrent
-                        ? 'linear-gradient(180deg, #E8192C 0%, #F5A623 100%)'
-                        : isPrev ? 'rgba(245,166,35,0.50)' : 'rgba(255,255,255,0.12)',
-                      boxShadow: isCurrent
-                        ? '0 0 14px rgba(232,25,44,0.7), 0 0 28px rgba(245,166,35,0.35)'
-                        : isPrev ? '0 0 8px rgba(245,166,35,0.25)' : 'none',
-                    }}
-                  />
+                  className="w-full rounded-sm transition-all duration-500"
+                  title={`${d.label}: ${d.qty.toLocaleString()}`}
+                  style={{
+                    height: Math.max(Math.round((d.qty / maxQty) * 60), 8),
+                    flexShrink: 0,
+                    background: isCurrent ? '#C1F85C' : 'rgba(148,163,184,0.30)',
+                  }}
+                />
                 <span
-                  className="text-[9px] font-bold"
-                  style={{ color: isCurrent ? '#F5A623' : isPrev ? '#8a6820' : '#484F58' }}
+                  className="text-[11px] font-bold"
+                  style={{ color: isCurrent ? '#C1F85C' : '#9CA3AF' }}
                 >
                   {d.label}
                 </span>
@@ -154,8 +155,11 @@ function OutboundSidebar({ manifests, onExpand }: { manifests: TripManifest[]; o
           <span className={labelClass}>{current.label} qty</span>
           <div className="text-right">
             <p className="text-2xl text-white tabular-nums leading-none">{animCurrentQty.toLocaleString()}</p>
+            {current.qty === 0 && (
+              <p className="mt-1 text-[11px] text-[#9CA3AF]">No outbound yet</p>
+            )}
             {delta !== null && (
-              <div className={`flex items-center justify-end gap-0.5 mt-0.5 text-[10px] font-bold ${positive ? 'text-emerald-400' : 'text-red-400'}`}>
+              <div className={`flex items-center justify-end gap-0.5 mt-0.5 text-[11px] font-bold ${positive ? 'text-emerald-400' : 'text-red-400'}`}>
                 {positive ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                 {Math.abs(delta)}% vs {prev.label}
               </div>
@@ -176,7 +180,10 @@ function OutboundSidebar({ manifests, onExpand }: { manifests: TripManifest[]; o
         </div>
       </div>
 
-      
+      <button type="button" onClick={onExpand} className={SECONDARY_BUTTON}>
+        View full analytics
+        <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+      </button>
     </div>
   )
 }
@@ -196,6 +203,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
   const [showSignOutModal,   setShowSignOutModal]   = useState(false)
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false)
   const [showActivityModal, setShowActivityModal] = useState(false)
+  const [showYearInReview, setShowYearInReview] = useState(false)
   const [manifestPreviewHtml, setManifestPreviewHtml] = useState<string | null>(null)
   const [manifestPreviewTitle, setManifestPreviewTitle] = useState('Trip Manifest')
   const manifestPreviewRef = useRef<HTMLIFrameElement>(null)
@@ -204,29 +212,27 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   const now   = new Date()
 
-  const thisMonthManifests = manifests.filter(m => {
-    const d = new Date(m.manifest_date || '')
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-  })
+  // In January the recap covers the year that just ended
+  const recapYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear()
+  const recapManifests = manifests.filter(
+    m => new Date(m.manifest_date || '').getFullYear() === recapYear
+  )
 
-  const animTrips = useCountUp(thisMonthManifests.length,  900,  0)
-  const animQty   = useCountUp(sumQty(thisMonthManifests), 1200, 150)
+  const animRecapQty = useCountUp(sumQty(recapManifests), 1400, 200)
 
   useEffect(() => {
-    if (!showAnalyticsModal && !showActivityModal && !manifestPreviewHtml) return
+    if (!showAnalyticsModal && !showActivityModal && !showYearInReview && !manifestPreviewHtml) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) {
+      if (e.key === 'Escape') {
         setShowAnalyticsModal(false)
         setShowActivityModal(false)
+        setShowYearInReview(false)
         setManifestPreviewHtml(null)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [showAnalyticsModal, showActivityModal, manifestPreviewHtml])
-
-  const statLabel = 'text-[10px] uppercase tracking-widest font-bold text-[#6E7681] mb-1.5'
-  const statValue = 'text-[clamp(1.75rem,4.2dvh,2.75rem)] max-sm:text-[1.75rem] text-white tabular-nums leading-none'
+  }, [showAnalyticsModal, showActivityModal, showYearInReview, manifestPreviewHtml])
 
   const openManifestPDF = (manifest: TripManifest) => {
     setShowActivityModal(false)
@@ -286,10 +292,9 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
           >
             <div className="flex items-center justify-between px-5 py-4 sm:px-6" style={{ borderBottom: '1px solid #21262D' }}>
               <div>
-                <p className="text-[9px] uppercase tracking-[0.22em] font-bold text-[#C1F85C]">Daily dispatch</p>
+                <p className="text-[11px] uppercase tracking-[0.22em] font-bold text-[#C1F85C]">Daily dispatch</p>
                 <h2 className="mt-1 text-lg font-bold text-white">Recent activity</h2>
               </div>
-             
             </div>
 
             <div className="max-h-[calc(82dvh-73px)] overflow-y-auto p-3 sm:p-4">
@@ -316,15 +321,15 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                             ? manifest.manifest_number.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
                             : manifest.id?.slice(0, 8) || 'Manifest'}
                         </p>
-                        <p className="mt-1 truncate text-[11px] text-[#6E7681]">
+                        <p className="mt-1 truncate text-[11px] text-[#9CA3AF]">
                           {manifest.driver_name || 'No driver'}{manifest.trucker ? ` · ${manifest.trucker}` : ''} · {date}
                         </p>
                       </div>
                       <div className="text-right">
                         <p className="text-[14px] font-bold tabular-nums text-white">{qty.toLocaleString()}</p>
-                        <p className="text-[9px] uppercase tracking-widest text-[#484F58]">units</p>
+                        <p className="text-[11px] uppercase tracking-widest text-[#9CA3AF]">units</p>
                       </div>
-                      <ArrowUpRight className="h-3.5 w-3.5 flex-shrink-0 text-[#484F58] transition-colors group-hover:text-[#C1F85C]" />
+                      <ArrowUpRight className="h-3.5 w-3.5 flex-shrink-0 text-[#9CA3AF] transition-colors group-hover:text-[#C1F85C]" />
                     </button>
                   )
                 })}
@@ -350,7 +355,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
           >
             <div className="flex h-12 flex-shrink-0 items-center justify-between px-4" style={{ background: '#0D1117', borderBottom: '1px solid #30363D' }}>
               <div className="min-w-0">
-                <p className="truncate text-[10px] uppercase tracking-[0.18em] font-bold text-[#C9D1D9]">
+                <p className="truncate text-[11px] uppercase tracking-[0.18em] font-bold text-[#C9D1D9]">
                   {manifestPreviewTitle}
                 </p>
               </div>
@@ -358,7 +363,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                 <button
                   type="button"
                   onClick={() => manifestPreviewRef.current?.contentWindow?.print()}
-                  className="flex h-8 items-center gap-2 rounded-full px-3 text-[10px] font-bold uppercase tracking-widest text-[#0D1117]"
+                  className="flex h-8 items-center gap-2 rounded-full px-3 text-[11px] font-bold uppercase tracking-widest text-[#0D1117]"
                   style={{ background: '#C1F85C' }}
                 >
                   <Printer className="h-3.5 w-3.5" /> Print
@@ -367,7 +372,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                   type="button"
                   onClick={() => setManifestPreviewHtml(null)}
                   aria-label="Close manifest preview"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#8B949E] transition-colors hover:bg-[#21262D] hover:text-white"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#9CA3AF] transition-colors hover:bg-[#21262D] hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -384,8 +389,17 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
         </div>
       )}
 
+      {/* Year in Review overlay */}
+      {showYearInReview && (
+        <YearInReview
+          manifests={manifests}
+          displayName={displayName}
+          onClose={() => setShowYearInReview(false)}
+        />
+      )}
+
       {/* Background */}
-      <div className="fixed inset-0 opacity-30 pointer-events-none">
+      <div className="fixed inset-0 opacity-15 pointer-events-none">
         <LogoGridBackground />
       </div>
       <div className="fixed inset-0 bg-gradient-to-br from-[#0D1117]/5 via-[#0D1117]/95 to-[#0D1117] pointer-events-none" />
@@ -405,7 +419,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
             <div className="flex items-center gap-3">
               <img src="/sf-light.png" alt="SF Express" className="h-5 sm:h-6 w-auto" />
               <div className="w-px h-4 bg-[#30363D]" />
-              <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#6E7681]">Dashboard</span>
+              <span className="text-[11px] uppercase tracking-[0.2em] font-bold text-[#9CA3AF]">Dashboard</span>
             </div>
 
             <div className="flex items-center gap-4 sm:gap-[clamp(1.25rem,3vw,2.5rem)]">
@@ -429,7 +443,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                 </div>
                 <div className="hidden sm:block">
                   <p className="text-[12px] font-semibold text-white leading-none">{displayName}</p>
-                  {role && <p className="text-[10px] text-[#6E7681] capitalize mt-0.5">{role}</p>}
+                  {role && <p className="text-[11px] font-medium text-[#9CA3AF] capitalize mt-1">{role}</p>}
                 </div>
               </div>
 
@@ -438,7 +452,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
               <button
                 onClick={() => setShowSignOutModal(true)}
                 aria-label="Sign out"
-                className="flex items-center gap-1.5 text-[11px] font-bold text-[#6E7681] hover:text-white transition-colors uppercase tracking-widest"
+                className="flex items-center gap-1.5 text-[11px] font-bold text-[#9CA3AF] hover:text-white transition-colors uppercase tracking-widest"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Sign out</span>
@@ -462,32 +476,51 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                   </h1>
                 </div>
 
-                {/* Stats strip */}
-                <div className="flex items-center gap-4 sm:gap-[clamp(1.25rem,3vw,2.5rem)]">
-                  <div>
-                    <p className={statLabel}>{now.toLocaleString('en-US', { month: 'short' })} trips</p>
-                    <p className={statValue}>{String(animTrips).padStart(2, '0')}</p>
+                {recapManifests.length > 0 && (
+                  <div
+                    className="relative isolate w-full max-w-[440px] -rotate-2 self-start transition-transform duration-300 hover:-translate-y-1 hover:rotate-0 sm:self-auto before:absolute before:inset-0 before:translate-x-4 before:translate-y-4 before:rounded-2xl before:bg-white before:content-[''] after:absolute after:inset-0 after:translate-x-2.5 after:translate-y-2.5 after:rounded-2xl after:bg-[#5e2ee4] after:content-['']"
+                  >
+                  <button
+                    type="button"
+                    onClick={() => setShowYearInReview(true)}
+                    className="group relative z-10 flex w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#E4FF9E] via-[#C1F85C] to-[#8FE04A] text-left text-[#0D1117] transition-all duration-300 animate-in fade-in slide-in-from-right-8 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:animate-none motion-reduce:transition-none"
+                  >
+                    {/* Light sweep */}
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/50 blur-md transition-all duration-700 group-hover:left-[130%] motion-reduce:hidden" />
+
+                    <span className="min-w-0 flex-1 px-5 py-3">
+                      <span className="block text-[12px] font-bold">{recapYear}, delivered</span>
+                      <span className="flex items-baseline gap-2">
+                        <span className="text-[2.5rem] leading-none tabular-nums" style={{ fontFamily: 'var(--font-bricolage)' }}>
+                          {animRecapQty.toLocaleString()}
+                        </span>
+                        <span className="text-[12px] font-bold">units</span>
+                      </span>
+
+                      <span aria-hidden="true" className="relative mt-1 block h-5 border-b-2 border-dashed border-[#0D1117]/40">
+                        <Truck className="absolute bottom-0.5 left-0 h-4 w-4 transition-all duration-1000 ease-in-out group-hover:left-[calc(100%-1rem)] group-focus-visible:left-[calc(100%-1rem)] motion-reduce:transition-none" />
+                      </span>
+                    </span>
+
+                    {/* Tear-off stub */}
+                    <span className="relative flex w-24 flex-shrink-0 flex-col items-center justify-center gap-2 border-l-2 border-dashed border-[#0D1117]/40">
+                      <span aria-hidden="true" className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full bg-[#0D1117]" />
+                      <span aria-hidden="true" className="absolute -bottom-2.5 -left-2.5 h-5 w-5 rounded-full bg-[#0D1117]" />
+                      <span className="text-[11px] font-bold tabular-nums">
+                        {recapManifests.length.toLocaleString()} {recapManifests.length === 1 ? 'trip' : 'trips'}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="h-9 w-14"
+                        style={{ background: 'repeating-linear-gradient(90deg, #0D1117 0 2px, transparent 2px 4px, #0D1117 4px 5px, transparent 5px 8px)' }}
+                      />
+                      <span className="flex items-center gap-1 rounded-full bg-[#0D1117] px-3 py-1 text-[11px] font-bold text-[#C1F85C]">
+                        Open <ArrowUpRight aria-hidden="true" className="h-3 w-3 transition-transform group-hover:rotate-45" />
+                      </span>
+                    </span>
+                  </button>
                   </div>
-                  <div className="w-px h-14 bg-[#21262D]" />
-                  <div>
-                    <p className={statLabel}>Units out</p>
-                    <p className={statValue}>
-                      {animQty >= 1000 ? `${(animQty / 1000).toFixed(1)}k` : animQty.toLocaleString()}
-                    </p>
-                  </div>
-                  {manifests.length > 0 && (
-                    <>
-                      <div className="w-px h-14 bg-[#21262D]" />
-                      <button onClick={() => { setShowAnalyticsModal(true) }} className="flex flex-col items-start gap-1 group sm:gap-1.5">
-                        <p className="text-[10px] uppercase tracking-widest font-bold text-[#6E7681] group-hover:text-[#C1F85C] transition-colors">Analytics</p>
-                        <div className="flex items-center gap-1.5 text-[#C1F85C]">
-                          <TrendingUp className="w-6 h-6 sm:w-10 sm:h-10" />
-                          <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </div>
-                      </button>
-                    </>
-                  )}
-                </div>
+                )}
               </div>
             </div>
 
@@ -498,7 +531,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
             >
               {/* LEFT: services */}
               <div className="flex min-h-0 flex-col py-[clamp(.5rem,1.8vh,2rem)] lg:pr-12">
-                <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-[#6E7681] mb-2">Services</p>
+                <p className="text-[11px] uppercase tracking-[0.25em] font-bold text-[#9CA3AF] mb-2">Services</p>
 
                 <div className="divide-y divide-[#21262D]">
                   {SERVICES.filter(s => s.href !== '/category-mapping' || role === 'admin').map(service => {
@@ -513,7 +546,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                         onBlur={() => setHoveredService(null)}
                       >
                         <div className="flex min-h-[48px] sm:min-h-[clamp(48px,7vh,72px)] items-center gap-3 sm:gap-5 py-2 sm:py-[clamp(.35rem,1vh,1rem)] transition-all duration-200 group-hover:pl-1.5">
-                          <span className="text-[11px] font-bold text-[#484F58] w-5 flex-shrink-0 group-hover:text-[#6E7681] transition-colors tabular-nums">
+                          <span className="text-[11px] font-bold text-[#9CA3AF] w-5 flex-shrink-0 group-hover:text-[#9CA3AF] transition-colors tabular-nums">
                             {index}
                           </span>
                           <div
@@ -523,9 +556,9 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-[14px] font-semibold text-[#C9D1D9] group-hover:text-white transition-colors leading-snug">{label}</p>
-                            <p className={`hidden sm:block text-[12px] text-[#6E7681] mt-0.5 ${hoveredService?.href === href ? 'lg:invisible' : ''}`}>{desc}</p>
+                            <p className={`hidden sm:block text-[12px] text-[#9CA3AF] mt-0.5 ${hoveredService?.href === href ? 'lg:invisible' : ''}`}>{desc}</p>
                           </div>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-[#484F58] group-hover:text-[#9d7bf8] flex-shrink-0 transition-all opacity-0 group-hover:opacity-100" />
+                          <ArrowUpRight className="w-3.5 h-3.5 text-[#9CA3AF] group-hover:text-[#9d7bf8] flex-shrink-0 transition-all opacity-0 group-hover:opacity-100" />
                         </div>
                       </Link>
                     )
@@ -548,9 +581,9 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                   <p className="text-[20px] uppercase tracking-[0.25em] font-bold text-white mb-6">Outbound</p>
                   {manifests.length === 0 ? (
                     <div className="flex flex-col items-start gap-3 py-2">
-                      <TrendingUp className="w-5 h-5 text-[#484F58]" />
-                      <p className="text-sm font-bold text-[#6E7681]">No data yet</p>
-                      <p className="text-[12px] text-[#484F58] leading-relaxed max-w-[200px]">
+                      <TrendingUp className="w-5 h-5 text-[#9CA3AF]" />
+                      <p className="text-sm font-bold text-[#9CA3AF]">No data yet</p>
+                      <p className="text-[12px] text-[#9CA3AF] leading-relaxed max-w-[200px]">
                         Create your first trip manifest to see outbound analytics.
                       </p>
                       <Link href="/trip-manifest" className="text-[11px] font-bold text-[#C1F85C] uppercase tracking-widest hover:underline">
@@ -570,11 +603,11 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                           <hoveredService.icon className="w-4 h-4 text-white" strokeWidth={1.5} />
                         </div>
                         <div>
-                          <p className="text-[9px] uppercase tracking-[0.2em] font-bold text-[#6E7681]">Preview</p>
+                          <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-[#9CA3AF]">Preview</p>
                           <h2 className="text-sm font-semibold text-white">{hoveredService.label}</h2>
                         </div>
                       </div>
-                      <p className="text-[12px] text-[#8B949E] leading-relaxed mb-4">{hoveredService.desc}</p>
+                      <p className="text-[12px] text-[#9CA3AF] leading-relaxed mb-4">{hoveredService.desc}</p>
 
                       {/* Mock window */}
                       <div className="rounded-lg border border-[#30363D] bg-[#0D1117] overflow-hidden mb-4 shadow-lg">
@@ -582,10 +615,10 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                           <span className="w-1.5 h-1.5 rounded-full bg-[#F85149]" />
                           <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
                           <span className="w-1.5 h-1.5 rounded-full bg-[#3FB950]" />
-                          <span className="ml-1 text-[8px] text-[#6E7681] truncate">{hoveredService.label} workspace</span>
+                          <span className="ml-1 text-[8px] text-[#9CA3AF] truncate">{hoveredService.label} workspace</span>
                         </div>
                         <div className="min-h-[150px] p-2.5">
-                          <p className="text-[7px] uppercase tracking-[0.16em] font-bold text-[#6E7681]">Workspace</p>
+                          <p className="text-[7px] uppercase tracking-[0.16em] font-bold text-[#9CA3AF]">Workspace</p>
                           <p className="text-[11px] font-bold text-[#C1F85C] mt-0.5 mb-2">
                             {hoveredService.href === '/trip-manifest' ? 'Create Manifest' : hoveredService.label}
                           </p>
@@ -596,7 +629,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                             ).map((item, i) => (
                               <div key={item} className="flex items-center gap-1.5 rounded border border-[#21262D] bg-[#161B22] p-1.5">
                                 <span className="w-3 h-3 flex-shrink-0 rounded-sm bg-white/10 text-[6px] text-white flex items-center justify-center">{i + 1}</span>
-                                <span className="text-[7px] leading-tight text-[#8B949E]">{item}</span>
+                                <span className="text-[7px] leading-tight text-[#9CA3AF]">{item}</span>
                               </div>
                             ))}
                           </div>
@@ -604,11 +637,11 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                       </div>
 
                       <div className="rounded-lg border border-[#30363D] bg-[#161B22] p-4">
-                        <p className="text-[9px] uppercase tracking-[0.18em] font-bold text-[#6E7681] mb-3">Inside this service</p>
+                        <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#9CA3AF] mb-3">Inside this service</p>
                         <div className="space-y-3">
                           {hoveredService.preview.map((item, i) => (
                             <div key={item} className="flex items-start gap-2.5">
-                              <span className="mt-0.5 w-4 h-4 flex-shrink-0 rounded-full border border-white/30 text-[9px] text-white flex items-center justify-center">
+                              <span className="mt-0.5 w-4 h-4 flex-shrink-0 rounded-full border border-white/30 text-[11px] text-white flex items-center justify-center">
                                 {String(i + 1).padStart(2, '0')}
                               </span>
                               <p className="text-[11px] leading-relaxed text-[#B1BAC4]">{item}</p>
@@ -616,7 +649,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                           ))}
                         </div>
                       </div>
-                      <p className="mt-4 text-[9px] uppercase tracking-widest text-[#484F58]">Click to open service</p>
+                      <p className="mt-4 text-[11px] uppercase tracking-widest text-[#9CA3AF]">Click to open service</p>
                     </div>
                   </div>
                 )}
@@ -624,11 +657,10 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
             </div>
 
             {/* Footer */}
-<div className="hidden sm:flex flex-shrink-0 -mx-5 sm:-mx-8 border-t border-transparent px-5 sm:px-8 py-[clamp(.65rem,2.5dvh,1.25rem)] items-center justify-between relative
-  before:content-[''] before:absolute before:top-0 before:left-1/2 before:-translate-x-1/2 before:w-screen before:border-t before:border-[#21262D]">
-  <p className="text-[11px] text-[#484F58]">SF Express · Cebu Warehouse</p>
-  <p className="text-[11px] text-[#484F58]">{now.getFullYear()}</p>
-</div>
+            <div className="hidden sm:flex flex-shrink-0 -mx-5 sm:-mx-8 border-t border-transparent px-5 sm:px-8 py-[clamp(.65rem,2.5dvh,1.25rem)] items-center justify-between relative before:content-[''] before:absolute before:top-0 before:left-1/2 before:-translate-x-1/2 before:w-screen before:border-t before:border-[#21262D]">
+              <p className="text-[11px] text-[#9CA3AF]">SF Express · Cebu Warehouse</p>
+              <p className="text-[11px] text-[#9CA3AF]">{now.getFullYear()}</p>
+            </div>
           </div>
         </div>
       </div>

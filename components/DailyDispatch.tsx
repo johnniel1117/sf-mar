@@ -76,10 +76,10 @@ export function DailyDispatch({ manifests, role, onOpenActivity, onOpenManifest 
             <button
               type="button"
               onClick={onOpenActivity}
-              className="flex w-full items-center justify-center gap-1.5 px-4 py-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#C1F85C] transition-colors hover:bg-white/[0.035]"
+              className="flex w-full items-center justify-center gap-1.5 px-4 py-3 text-sm font-medium text-[#C9D1D9] transition-colors hover:bg-white/[0.035] hover:text-white"
               style={{ borderTop: '1px solid #21262D' }}
             >
-              See more <ArrowUpRight className="h-8 w-3" />
+              See more <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
             </button>
           )}
         </div>
