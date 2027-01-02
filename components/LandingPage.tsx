@@ -16,6 +16,7 @@ import type { TripManifest } from '@/lib/services/tripManifestService'
 import { TripManifestNotifications } from '@/components/TripManifestNotifications'
 import { TripManifestPDFGenerator } from '@/lib/utils/tripManifestPdfGenerator'
 import { YearInReview } from '@/components/YearInReview'
+import { RecapButton } from '@/components/RecapButton'
 
 // ── Hooks ─────────────────────────────────────────────────────────────────────
 
@@ -477,50 +478,11 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
                 </div>
 
                 {recapManifests.length > 0 && (
-                  <div
-                    className="relative isolate w-full max-w-[440px] -rotate-2 self-start transition-transform duration-300 hover:-translate-y-1 hover:rotate-0 sm:self-auto before:absolute before:inset-0 before:translate-x-4 before:translate-y-4 before:rounded-2xl before:bg-white before:content-[''] after:absolute after:inset-0 after:translate-x-2.5 after:translate-y-2.5 after:rounded-2xl after:bg-[#5e2ee4] after:content-['']"
-                  >
-                  <button
-                    type="button"
-                    onClick={() => setShowYearInReview(true)}
-                    className="group relative z-10 flex w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#E4FF9E] via-[#C1F85C] to-[#8FE04A] text-left text-[#0D1117] transition-all duration-300 animate-in fade-in slide-in-from-right-8 active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:animate-none motion-reduce:transition-none"
-                  >
-                    {/* Light sweep */}
-                    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/50 blur-md transition-all duration-700 group-hover:left-[130%] motion-reduce:hidden" />
-
-                    <span className="min-w-0 flex-1 px-5 py-3">
-                      <span className="block text-[12px] font-bold">{recapYear}, delivered</span>
-                      <span className="flex items-baseline gap-2">
-                        <span className="text-[2.5rem] leading-none tabular-nums" style={{ fontFamily: 'var(--font-bricolage)' }}>
-                          {animRecapQty.toLocaleString()}
-                        </span>
-                        <span className="text-[12px] font-bold">units</span>
-                      </span>
-
-                      <span aria-hidden="true" className="relative mt-1 block h-5 border-b-2 border-dashed border-[#0D1117]/40">
-                        <Truck className="absolute bottom-0.5 left-0 h-4 w-4 transition-all duration-1000 ease-in-out group-hover:left-[calc(100%-1rem)] group-focus-visible:left-[calc(100%-1rem)] motion-reduce:transition-none" />
-                      </span>
-                    </span>
-
-                    {/* Tear-off stub */}
-                    <span className="relative flex w-24 flex-shrink-0 flex-col items-center justify-center gap-2 border-l-2 border-dashed border-[#0D1117]/40">
-                      <span aria-hidden="true" className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full bg-[#0D1117]" />
-                      <span aria-hidden="true" className="absolute -bottom-2.5 -left-2.5 h-5 w-5 rounded-full bg-[#0D1117]" />
-                      <span className="text-[11px] font-bold tabular-nums">
-                        {recapManifests.length.toLocaleString()} {recapManifests.length === 1 ? 'trip' : 'trips'}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="h-9 w-14"
-                        style={{ background: 'repeating-linear-gradient(90deg, #0D1117 0 2px, transparent 2px 4px, #0D1117 4px 5px, transparent 5px 8px)' }}
-                      />
-                      <span className="flex items-center gap-1 rounded-full bg-[#0D1117] px-3 py-1 text-[11px] font-bold text-[#C1F85C]">
-                        Open <ArrowUpRight aria-hidden="true" className="h-3 w-3 transition-transform group-hover:rotate-45" />
-                      </span>
-                    </span>
-                  </button>
-                  </div>
-                )}
+  <RecapButton
+    period={String(recapYear)}
+    onClick={() => setShowYearInReview(true)}
+  />
+)}
               </div>
             </div>
 

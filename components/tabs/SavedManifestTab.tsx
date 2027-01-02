@@ -1701,7 +1701,7 @@ export function SavedManifestsTab({
             <button
               onClick={handleExportAll}
               disabled={filteredManifests.length === 0}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80 ${
+              className={`flex-1 text-black sm:flex-none inline-flex items-center justify-center gap-1.5 font-bold uppercase tracking-widest transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80 ${
                 isHeaderCompact ? 'px-3 py-1.5 text-[9px]' : 'px-4 py-2 text-[11px]'
               }`}
               style={{ background: C.amber }}

@@ -96,6 +96,7 @@ interface CreateManifestTabProps {
   searchDocument: (documentNumber: string) => Promise<Array<{ documentNumber: string; shipToName: string; quantity: number; cbm?: number; materialCounts?: Record<string, number> }> | null>
   showToast?: (message: string, type: 'success' | 'error' | 'info') => void
   grandTotalCBM?: number
+  savedManifests?: TripManifest[]
 }
 
 // ── Manual entry modal ────────────────────────────────────────────────────────
@@ -283,7 +284,7 @@ export function CreateManifestTab({
   canProceedToStep2, canProceedToStep3, resetForm, saveManifest,
   showManualEntryModal, setShowManualEntryModal, pendingDocument,
   setPendingDocument, addDocumentWithManualShipTo, searchDocument, showToast,
-  grandTotalCBM = 0,
+  grandTotalCBM = 0, savedManifests = [],
 }: CreateManifestTabProps) {
   const [searchResults, setSearchResults] = useState<Array<{ documentNumber: string; shipToName: string; quantity: number; cbm?: number; materialCounts?: Record<string, number> }> | null>(null)
   const [isSearching, setIsSearching] = useState(false)
@@ -300,20 +301,73 @@ export function CreateManifestTab({
   const [truckerDropdownOpen, setTruckerDropdownOpen] = useState(false)
   const [truckerSearchInput, setTruckerSearchInput] = useState('')
   const truckerDropdownRef = useRef<HTMLDivElement>(null)
+  const [driverDropdownOpen, setDriverDropdownOpen] = useState(false)
+  const [driverSearchInput, setDriverSearchInput] = useState('')
+  const driverDropdownRef = useRef<HTMLDivElement>(null)
+  const [plateDropdownOpen, setPlateDropdownOpen] = useState(false)
+  const [plateSearchInput, setPlateSearchInput] = useState('')
+  const plateDropdownRef = useRef<HTMLDivElement>(null)
   const [truckTypeDropdownOpen, setTruckTypeDropdownOpen] = useState(false)
   const [truckTypeSearchInput, setTruckTypeSearchInput] = useState('')
   const truckTypeDropdownRef = useRef<HTMLDivElement>(null)
   const isMountedRef = useRef(true)
 
-  const TRUCKER_OPTIONS = ['SF EXPRESS', 'ACCLI', 'AFFI', 'INTELUCK', 'SUYLI']
-  const TRUCK_TYPE_OPTIONS = ['10W', '6WF', '6W', '4W']
+  const normalizeSavedValue = (value: string | undefined) => (value || '').trim().toUpperCase()
+  const uniqueSavedValues = (getValue: (manifest: TripManifest) => string | undefined) => {
+    const values = new Set<string>()
+    savedManifests.forEach(item => {
+      const value = normalizeSavedValue(getValue(item))
+      if (value) values.add(value)
+    })
+    return Array.from(values).sort((a, b) => a.localeCompare(b))
+  }
+
+  const TRUCKER_OPTIONS = Array.from(new Set([
+    'SF EXPRESS', 'ACCLI', 'AFFI', 'INTELUCK', 'SUYLI',
+    ...uniqueSavedValues(item => item.trucker),
+  ])).sort((a, b) => a.localeCompare(b))
+  const TRUCK_TYPE_OPTIONS = Array.from(new Set([
+    '10W', '6WF', '6W', '4W',
+    ...uniqueSavedValues(item => item.truck_type),
+  ])).sort((a, b) => a.localeCompare(b))
+  const DRIVER_OPTIONS = uniqueSavedValues(item => item.driver_name)
+  const PLATE_OPTIONS = uniqueSavedValues(item => item.plate_no)
+
+  const matchSavedManifest = (field: 'trucker' | 'driver_name' | 'plate_no', value: string) => {
+    const normalized = normalizeSavedValue(value)
+    if (!normalized) return null
+    return [...savedManifests]
+      .sort((a, b) => {
+        const aDate = new Date(a.updated_at || a.created_at || a.manifest_date || 0).getTime()
+        const bDate = new Date(b.updated_at || b.created_at || b.manifest_date || 0).getTime()
+        return bDate - aDate
+      })
+      .find(item => normalizeSavedValue(item[field]) === normalized) || null
+  }
+
+  const applySavedMatch = (field: 'trucker' | 'driver_name' | 'plate_no', value: string) => {
+    const match = matchSavedManifest(field, value)
+    if (!match) return
+    setManifest({
+      ...manifest,
+      trucker: normalizeSavedValue(match.trucker) || manifest.trucker,
+      driver_name: normalizeSavedValue(match.driver_name) || manifest.driver_name,
+      plate_no: normalizeSavedValue(match.plate_no) || manifest.plate_no,
+      truck_type: normalizeSavedValue(match.truck_type) || manifest.truck_type,
+    })
+  }
 
   const filteredTruckers = TRUCKER_OPTIONS.filter(option =>
-    option.includes((truckerSearchInput || (manifest.trucker || '')).toUpperCase())
+    option.includes((truckerSearchInput || manifest.trucker || '').toUpperCase())
   )
-
+  const filteredDrivers = DRIVER_OPTIONS.filter(option =>
+    option.includes((driverSearchInput || manifest.driver_name || '').toUpperCase())
+  )
+  const filteredPlates = PLATE_OPTIONS.filter(option =>
+    option.includes((plateSearchInput || manifest.plate_no || '').toUpperCase())
+  )
   const filteredTruckTypes = TRUCK_TYPE_OPTIONS.filter(option =>
-    option.includes((truckTypeSearchInput || (manifest.truck_type || '')).toUpperCase())
+    option.includes((truckTypeSearchInput || manifest.truck_type || '').toUpperCase())
   )
 
   const totalDocuments = manifest.items.length
@@ -329,9 +383,7 @@ export function CreateManifestTab({
     return materialQty
   }
   const getActualCount = (item: ManifestItem) => {
-    if (item.actual_qty_dispatch != null && Number.isFinite(item.actual_qty_dispatch)) {
-      return item.actual_qty_dispatch
-    }
+    if (item.actual_qty_dispatch != null && Number.isFinite(item.actual_qty_dispatch)) return item.actual_qty_dispatch
     if (item.actual_qty_by_material) {
       return Object.values(item.actual_qty_by_material).reduce((sum, count) => sum + count, 0)
     }
@@ -357,6 +409,17 @@ export function CreateManifestTab({
       return () => document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [truckerDropdownOpen])
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (driverDropdownRef.current && !driverDropdownRef.current.contains(e.target as Node)) setDriverDropdownOpen(false)
+      if (plateDropdownRef.current && !plateDropdownRef.current.contains(e.target as Node)) setPlateDropdownOpen(false)
+    }
+    if (driverDropdownOpen || plateDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [driverDropdownOpen, plateDropdownOpen])
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -795,7 +858,10 @@ export function CreateManifestTab({
         </div>
 
         {/* ── Step content (scrollable) ── */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
+        <div
+          data-navigation-scroll-exempt
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y p-5 sm:p-6"
+        >
 
           {/* STEP 1 */}
           {currentStep === 1 && (
@@ -863,7 +929,7 @@ export function CreateManifestTab({
                     />
                     {truckerDropdownOpen && (
                       <div
-                        className="absolute top-full left-0 right-0 mt-1.5 overflow-hidden shadow-lg z-10 rounded-[8px]"
+                        className="absolute top-full left-0 right-0 mt-1.5 max-h-48 overflow-y-auto overscroll-contain shadow-lg z-10 rounded-[8px]"
                         style={{ background: '#161B22', border: `1px solid ${C.border}` }}
                       >
                         {filteredTruckers.length > 0 ? (
@@ -907,14 +973,69 @@ export function CreateManifestTab({
                   <label className={`block ${CX.microLabel} mb-1`} style={{ color: C.textSub }}>
                     Driver Name <span style={{ color: C.accent }}>*</span>
                   </label>
-                  <input
-                    type="text"
-                    value={manifest.driver_name || ''}
-                    onChange={(e) => setManifest({ ...manifest, driver_name: e.target.value.toUpperCase() })}
-                    placeholder="Driver's full name"
-                    required
-                    {...inputProps('driver')}
-                  />
+                  <div ref={driverDropdownRef} className="relative">
+                    <input
+                      type="text"
+                      value={driverSearchInput || manifest.driver_name || ''}
+                      onChange={(e) => {
+                        const val = e.target.value.toUpperCase()
+                        setDriverSearchInput(val)
+                        setManifest({ ...manifest, driver_name: val })
+                        setDriverDropdownOpen(true)
+                      }}
+                      onFocus={() => setDriverDropdownOpen(true)}
+                      placeholder="Type or select driver..."
+                      required
+                      className="w-full px-4 py-2.5 text-sm"
+                      style={{
+                        background: C.inputBg,
+                        border: `1px solid ${driverDropdownOpen ? C.inputFocus : C.inputBorder}`,
+                        color: C.inputText,
+                        outline: 'none',
+                        borderRadius: RADIUS.control,
+                        transition: TRANSITION_FAST,
+                      }}
+                    />
+                    {driverDropdownOpen && (
+                      <div
+                        className="absolute top-full left-0 right-0 mt-1.5 max-h-48 overflow-y-auto overscroll-contain shadow-lg z-10 rounded-[8px]"
+                        style={{ background: '#161B22', border: `1px solid ${C.border}` }}
+                      >
+                        {filteredDrivers.length > 0 ? (
+                          filteredDrivers.map((option) => (
+                            <button
+                              key={option}
+                              type="button"
+                              onClick={() => {
+                                setManifest({ ...manifest, driver_name: option })
+                                applySavedMatch('driver_name', option)
+                                setDriverSearchInput('')
+                                setDriverDropdownOpen(false)
+                              }}
+                              className="w-full text-left px-4 py-2.5 text-sm"
+                              style={{
+                                background: manifest.driver_name === option ? C.accent : 'transparent',
+                                color: manifest.driver_name === option ? C.bg : C.textSilver,
+                                transition: TRANSITION_FAST,
+                              }}
+                              onMouseEnter={(e) => {
+                                if (manifest.driver_name !== option) e.currentTarget.style.background = C.surfaceHover
+                              }}
+                              onMouseLeave={(e) => {
+                                if (manifest.driver_name !== option) e.currentTarget.style.background = 'transparent'
+                              }}
+                            >
+                              {option}
+                            </button>
+                          ))
+                        ) : (
+                          <div className="px-4 py-3 text-[12px]" style={{ color: C.textMuted }}>
+                            No matches found
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Plate No */}
@@ -922,14 +1043,69 @@ export function CreateManifestTab({
                   <label className={`block ${CX.microLabel} mb-1`} style={{ color: C.textSub }}>
                     Plate No. <span style={{ color: C.accent }}>*</span>
                   </label>
-                  <input
-                    type="text"
-                    value={manifest.plate_no || ''}
-                    onChange={(e) => setManifest({ ...manifest, plate_no: e.target.value.toUpperCase() })}
-                    placeholder="e.g., ABC-1234"
-                    required
-                    {...inputProps('plate')}
-                  />
+                  <div ref={plateDropdownRef} className="relative">
+                    <input
+                      type="text"
+                      value={plateSearchInput || manifest.plate_no || ''}
+                      onChange={(e) => {
+                        const val = e.target.value.toUpperCase()
+                        setPlateSearchInput(val)
+                        setManifest({ ...manifest, plate_no: val })
+                        setPlateDropdownOpen(true)
+                      }}
+                      onFocus={() => setPlateDropdownOpen(true)}
+                      placeholder="Type or select plate number..."
+                      required
+                      className="w-full px-4 py-2.5 text-sm"
+                      style={{
+                        background: C.inputBg,
+                        border: `1px solid ${plateDropdownOpen ? C.inputFocus : C.inputBorder}`,
+                        color: C.inputText,
+                        outline: 'none',
+                        borderRadius: RADIUS.control,
+                        transition: TRANSITION_FAST,
+                      }}
+                    />
+                    {plateDropdownOpen && (
+                      <div
+                        className="absolute top-full left-0 right-0 mt-1.5 max-h-48 overflow-y-auto overscroll-contain shadow-lg z-10 rounded-[8px]"
+                        style={{ background: '#161B22', border: `1px solid ${C.border}` }}
+                      >
+                        {filteredPlates.length > 0 ? (
+                          filteredPlates.map((option) => (
+                            <button
+                              key={option}
+                              type="button"
+                              onClick={() => {
+                                setManifest({ ...manifest, plate_no: option })
+                                applySavedMatch('plate_no', option)
+                                setPlateSearchInput('')
+                                setPlateDropdownOpen(false)
+                              }}
+                              className="w-full text-left px-4 py-2.5 text-sm"
+                              style={{
+                                background: manifest.plate_no === option ? C.accent : 'transparent',
+                                color: manifest.plate_no === option ? C.bg : C.textSilver,
+                                transition: TRANSITION_FAST,
+                              }}
+                              onMouseEnter={(e) => {
+                                if (manifest.plate_no !== option) e.currentTarget.style.background = C.surfaceHover
+                              }}
+                              onMouseLeave={(e) => {
+                                if (manifest.plate_no !== option) e.currentTarget.style.background = 'transparent'
+                              }}
+                            >
+                              {option}
+                            </button>
+                          ))
+                        ) : (
+                          <div className="px-4 py-3 text-[12px]" style={{ color: C.textMuted }}>
+                            No matches found
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Truck Type Dropdown with Manual Input */}
@@ -962,7 +1138,7 @@ export function CreateManifestTab({
                     />
                     {truckTypeDropdownOpen && (
                       <div
-                        className="absolute top-full left-0 right-0 mt-1.5 overflow-hidden shadow-lg z-10 rounded-[8px]"
+                        className="absolute top-full left-0 right-0 mt-1.5 max-h-48 overflow-y-auto overscroll-contain shadow-lg z-10 rounded-[8px]"
                         style={{ background: '#161B22', border: `1px solid ${C.border}` }}
                       >
                         {filteredTruckTypes.length > 0 ? (

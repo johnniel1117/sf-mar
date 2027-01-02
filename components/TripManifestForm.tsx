@@ -203,6 +203,7 @@ export default function TripManifestForm({ role, viewerId }: { role?: string; vi
   const [sidebarCollapsed, setSidebarCollapsed]   = useState(true)
   const [navigationHidden, setNavigationHidden]   = useState(false)
   const handleSavedContentNotScrollable = useCallback(() => setNavigationHidden(false), [])
+  const pointerInteractionRef = useRef(false)
   const scrollPositionsRef = useRef(new WeakMap<
     HTMLElement,
     { scrollTop: number; clientHeight: number; scrollHeight: number; direction: -1 | 0 | 1; distance: number }
@@ -222,7 +223,12 @@ export default function TripManifestForm({ role, viewerId }: { role?: string; vi
       return
     }
 
-    if (target.scrollHeight <= target.clientHeight + 1) {
+    const overflowY = window.getComputedStyle(target).overflowY
+    const hasVerticalScrollRange = target.scrollHeight > target.clientHeight + 1
+    const canScrollVertically =
+      hasVerticalScrollRange && ['auto', 'scroll', 'overlay'].includes(overflowY)
+
+    if (!canScrollVertically) {
       scrollPositionsRef.current.delete(target)
       setNavigationHidden(false)
       return
@@ -745,6 +751,13 @@ export default function TripManifestForm({ role, viewerId }: { role?: string; vi
         <main
           className="flex-1 overflow-y-auto min-h-0 min-w-0 relative scroll-smooth motion-reduce:scroll-auto"
           style={{ backgroundColor: C.bg }}
+          onPointerDownCapture={() => { pointerInteractionRef.current = true }}
+          onPointerUpCapture={() => { pointerInteractionRef.current = false }}
+          onPointerCancelCapture={() => { pointerInteractionRef.current = false }}
+          onFocusCapture={() => {
+            if (!pointerInteractionRef.current) setNavigationHidden(false)
+          }}
+          onClick={() => setNavigationHidden(false)}
           onScrollCapture={handleContentScroll}
         >
           {/* Ambient depth — two soft glows instead of the old colorless blur */}
@@ -785,6 +798,7 @@ export default function TripManifestForm({ role, viewerId }: { role?: string; vi
                 searchDocument={searchDocument}
                 showToast={showToast}
                 grandTotalCBM={grandTotalCBM}
+                savedManifests={savedManifests}
               />
             )}
 
