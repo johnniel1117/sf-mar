@@ -126,18 +126,18 @@ export function TripManifestNotifications({ manifests, onOpenManifest }: Props) 
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative z-10">
       <button
         type="button"
         onClick={() => setIsOpen(open => !open)}
         aria-label={`Notifications${notifications.length ? `, ${notifications.length} unread` : ''}`}
         aria-expanded={isOpen}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-transparent transition-colors hover:bg-[#21262D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9d7bf8]"
+        className="relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-transparent transition-colors hover:bg-[#21262D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9d7bf8]"
         style={{ color: '#FFFFFF', backgroundColor: 'transparent' }}
       >
         <Bell className="h-4 w-4" />
         {notifications.length > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#E8192C] px-1 text-[10px] font-bold text-white">
+          <span className="absolute z-10 -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#E8192C] px-1 text-[10px] font-bold text-white">
             {notifications.length > 9 ? '9+' : notifications.length}
           </span>
         )}
@@ -145,7 +145,7 @@ export function TripManifestNotifications({ manifests, onOpenManifest }: Props) 
 
       {isOpen && (
         <div
-          className="fixed left-3 right-3 top-[72px] z-[80] max-h-[calc(100dvh-5.5rem)] overflow-hidden rounded-2xl border shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-11 sm:w-[22rem]"
+          className="fixed left-3 right-3 top-[72px] z-[120] max-h-[calc(100dvh-5.5rem)] overflow-hidden rounded-2xl border shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-11 sm:w-[22rem]"
           style={{ backgroundColor: '#161B22', borderColor: '#30363D' }}
           role="dialog"
           aria-label="Trip manifest notifications"

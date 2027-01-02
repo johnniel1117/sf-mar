@@ -414,7 +414,7 @@ export function LandingClient({ displayName, role, viewerId, manifests = [] }: L
       <div className="relative z-10 flex flex-col h-full">
 
         {/* Header */}
-        <header className="flex-shrink-0 border-b border-[#21262D] backdrop-blur">
+        <header className="relative z-[100] flex-shrink-0 border-b border-[#21262D] backdrop-blur">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-8 h-[56px] sm:h-[clamp(56px,8dvh,64px)] flex items-center justify-between">
             <div className="flex items-center gap-3">
               <img src="/sf-light.png" alt="SF Express" className="h-5 sm:h-6 w-auto" />
