@@ -253,23 +253,20 @@ export function YearInReview({ manifests, displayName, onClose }: YearInReviewPr
         { id: 'drivers', wide: true, split: true, content: <><Title>Your top drivers</Title><RankList rows={stats.drivers} unit="trips" /></> },
         {
           id: 'summary', wide: true,
-          content: <motion.div variants={rise} className="mx-auto w-full max-w-3xl rounded-[2.5rem] bg-[#1B1033] p-6 text-center text-white shadow-2xl">
-            <svg aria-hidden viewBox="0 0 240 40" className="mx-auto h-10 w-full">
-              <motion.path d="M8 20q28 -24 56 0t56 0t56 0t56 0" fill="none" stroke="#3FD0C9" strokeWidth="6" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.6, duration: 1.5 }} />
-            </svg>
-            <h2 className="mt-3 text-3xl font-black tracking-tighter text-[#3FD0C9]">Your {periodLabel}, wrapped.</h2>
-            <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {[
-                ['Trips', stats.trips.toLocaleString()],
-                ['Units', stats.units.toLocaleString()],
-                ['Top destination', stats.destinations[0]?.[0]],
-                ['Top driver', stats.drivers[0]?.[0]],
-                ['Top trucker', stats.truckers[0]?.[0]],
-                ['Top plate', stats.plates[0]?.[0]],
-              ].map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-full bg-white/10 px-4 py-2">
-                  <dt className="text-xs opacity-60">{label}</dt>
-                  <dd className="truncate text-lg font-black">{value ?? '—'}</dd>
+          content: <motion.div variants={rise} className="mx-auto w-full max-w-5xl rounded-[2rem] border border-white/10 bg-[#1B1033]/95 p-4 text-white shadow-2xl backdrop-blur-sm sm:rounded-[2.5rem] sm:p-6">
+            <div className="mb-3 flex items-center gap-3 sm:mb-4">
+              <svg aria-hidden viewBox="0 0 240 40" className="h-8 w-24 shrink-0 sm:h-10 sm:w-32">
+                <motion.path d="M8 20q28 -24 56 0t56 0t56 0t56 0" fill="none" stroke="#3FD0C9" strokeWidth="6" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.6, duration: 1.5 }} />
+              </svg>
+              <h2 className="min-w-0 text-[clamp(1.55rem,4dvh,2.25rem)] font-black leading-tight tracking-tighter text-[#3FD0C9]">
+                Your {periodLabel}, wrapped.
+              </h2>
+            </div>
+            <dl className="grid grid-cols-2 gap-2 sm:gap-3">
+              {[['Trips', stats.trips.toLocaleString()], ['Units', stats.units.toLocaleString()], ['Top destination', stats.destinations[0]?.[0]], ['Top driver', stats.drivers[0]?.[0]], ['Top trucker', stats.truckers[0]?.[0]], ['Top plate', stats.plates[0]?.[0]]].map(([label, value], i) => (
+                <div key={label} className={`${i < 2 ? 'bg-[#3FD0C9] text-[#1B1033]' : 'bg-white/10 text-white'} flex min-h-[68px] min-w-0 flex-col justify-center rounded-2xl px-3 py-2 text-center sm:min-h-[82px] sm:rounded-3xl sm:px-5`}>
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.12em] opacity-65 sm:text-xs">{label}</dt>
+                  <dd className="mt-1 break-words text-[clamp(0.95rem,2.7dvh,1.35rem)] font-black leading-tight" style={{ overflowWrap: 'anywhere' }}>{value ?? '—'}</dd>
                 </div>
               ))}
             </dl>
